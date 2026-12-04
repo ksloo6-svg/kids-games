@@ -11,3 +11,4 @@ Find The Cat 2 방식 숨은그림찾기. 단일 `index.html`, 그림은 모두 
 - 조작: 탭(찾기), 한 손가락 끌기(이동), 두 손가락(확대), ＋ － 버튼, PC는 휠.
 - 저장 키: findcat-max, findcat-level, findcat-coins, findcat-hints, findcat-sound.
 - 디버그: `window.__debug` (startLevel, tapWorld, lev, game), 아이콘은 `__iconSVG()` 로 생성.
+- 그림 꾸밈(2026-12): 테두리 있는 도형은 `gf()`가 그 색의 그라데이션(위 밝게·아래 어둡게)으로 칠함. 그라데이션은 `#gdefs`에 한 번씩만 추가. 바닥 물건·앉은 고양이 아래 그림자(`shadowG`), 화면 가장자리 비네트(`vign`), 배경 8종은 `vg()`·`sky()`·`hills()`·`tufts()` 도우미로 그림. 배경은 W×H로 잘림(중첩 svg). 고양이 찾으면 `burst()`로 고리+별 효과. 고양이 위치·크기·탭 판정은 그대로(꾸밈은 랜덤 순서에 영향 없음).
