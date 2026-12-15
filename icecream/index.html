@@ -518,6 +518,11 @@ function drawMold(x,y,m,flavor){
 // ---------- customers ----------
 const AN={bear:{c:'#bb845a',m:'#f3dcc2'},rabbit:{c:'#f7f1ec',m:'#ffffff'},cat:{c:'#f7ae66',m:'#fff2e0'},puppy:{c:'#f0d4a2',m:'#fff6e8'},panda:{c:'#ffffff',m:'#ffffff'},penguin:{c:'#4a5a80',m:'#ffffff'},pig:{c:'#ffbccb',m:'#ff9fb3'},frog:{c:'#96d874',m:'#dcf6c6'}};
 function drawAnimal(k,x,y,mood,blink){
+  if(IMG[k]&&ART[k]){
+    const im=IMG[k],a=ART[k],t=performance.now()/1000,sy=mood==='yum'?1+Math.sin(t*14)*.03:1,w=120/a.hw,h=w*im.height/im.width*sy;
+    X.drawImage(im,x-w*a.ax,y-h*a.cy,w,h);
+    return;
+  }
   const a=AN[k],c=a.c,dark=k==='panda'?'#3a3a46':null;
   // body
   rrp(x-58,y+40,116,130,46);fs(lg(x-58,0,x+58,0,lt(dark||c,.25),dark||c,dk(dark||c,.15)),2.6);
@@ -566,7 +571,13 @@ function drawAnimal(k,x,y,mood,blink){
 // ---------- backgrounds (pre-rendered) ----------
 let bgBack=null,bgFront=null;
 function makeLayer(fn){const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const g=c.getContext('2d');g.setTransform(DPR*SC,0,0,DPR*SC,DPR*OX,0);withCtx(g,fn);return c;}
+// 손님·배경 그림 파일(img/*.webp, 나노바나나로 만든 그림). 없는 동물은 아래 코드 그림으로 그린다.
+// ax·cy: 그림 안에서 얼굴 가운데 위치(비율), hw: 그림 너비 중 얼굴 너비 비율.
+const ART={bear:{ax:.45,cy:.34,hw:.6},rabbit:{ax:.45,cy:.55,hw:.75}};
+const IMG={};
+Object.keys(ART).concat('bg').forEach(k=>{const i=new Image();i.onload=()=>{IMG[k]=i;if(k==='bg')resize();};i.src='img/'+k+'.webp';});
 function paintBack(){
+  if(IMG.bg){const im=IMG.bg,w=R2-L,h=COUNTER+20,s=Math.max(w/im.width,h/im.height);X.drawImage(im,L+(w-im.width*s)/2,h-im.height*s,im.width*s,im.height*s);return;}
   X.fillStyle=lg(0,0,0,COUNTER,'#fff0f5','#ffd9e6');X.fillRect(L,0,R2-L,COUNTER+20);
   X.fillStyle='rgba(255,255,255,.4)';for(let x=Math.floor(L/48)*48;x<R2;x+=48)X.fillRect(x,0,24,COUNTER+20);
   // little window with sky
