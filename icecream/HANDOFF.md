@@ -15,3 +15,9 @@
 - 저장 키: icecream-max, icecream-level, icecream-sound, icecream-album.
 - 화면: 가상 너비 420, 높이는 화면 비율대로(`resize`), devicePixelRatio 대응. 배경은 `paintBack`/`paintFront`로 미리 그림.
 - 디버그: `window.__dbg` (start(lv), next(), G, icon(size) — 아이콘 PNG 생성).
+
+## 2026-12-15 그림 파일 + 손동작
+- 손님 8마리·가게 배경·재료/토핑/소스 아이콘은 나노바나나로 만든 그림(`img/*.webp`). 손님은 `ART`(원본 1024px에서 잘라 낸 범위, 나비넥타이 (512,668)을 몸 자리에 맞춤), 아이콘은 `img/items.webp` 한 장에 모아 `ITEM` 표로 잘라 씀. 그림이 없으면 예전 코드 그림.
+- 원본 그림: 프로젝트 파일 icecream/art/.
+- 손동작: 재료는 끌어다 그릇에(눌러도 됨), 우유는 꾹 누르는 동안 부어짐(`G.milkPour`) / 섞기는 비비기만 / 얼리기는 냉동고 문 밀어 닫기→꾹→밀어 열기(`G.door`, `G.doorPh`) / 뜨기는 통을 비벼 공 만들고(`G.sc.ball`) 콘에 끌어 올리기 / 붓기는 꾹 누르는 동안만(`G.pourA.q`) / 아이스바는 막대를 위로 당기기(`G.lift`) / 소스는 병을 끌어 아이스크림 위를 문지르기, 스프링클은 통을 좌우로 흔들기(`decoGesture`). 눌러서 자동으로 되는 건 재료·토핑뿐.
+- 힌트 손가락(`hintTarget`)이 단계마다 그 동작을 보여 줌. 큰 버튼을 누르면 힌트가 바로 나옴.
