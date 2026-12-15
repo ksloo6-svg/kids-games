@@ -519,8 +519,9 @@ function drawMold(x,y,m,flavor){
 const AN={bear:{c:'#bb845a',m:'#f3dcc2'},rabbit:{c:'#f7f1ec',m:'#ffffff'},cat:{c:'#f7ae66',m:'#fff2e0'},puppy:{c:'#f0d4a2',m:'#fff6e8'},panda:{c:'#ffffff',m:'#ffffff'},penguin:{c:'#4a5a80',m:'#ffffff'},pig:{c:'#ffbccb',m:'#ff9fb3'},frog:{c:'#96d874',m:'#dcf6c6'}};
 function drawAnimal(k,x,y,mood,blink){
   if(IMG[k]&&ART[k]){
-    const im=IMG[k],a=ART[k],t=performance.now()/1000,sy=mood==='yum'?1+Math.sin(t*14)*.03:1,w=120/a.hw,h=w*im.height/im.width*sy;
-    X.drawImage(im,x-w*a.ax,y-h*a.cy,w,h);
+    const im=IMG[k],[x0,y0,x1,y1]=ART[k],t=performance.now()/1000,sy=mood==='yum'?1+Math.sin(t*14)*.03:1;
+    const w=(x1-x0)*ART_S,h=(y1-y0)*ART_S*sy,by=y+54;
+    X.drawImage(im,x-(512-x0)*ART_S,by-(668-y0)*ART_S*sy,w,h);
     return;
   }
   const a=AN[k],c=a.c,dark=k==='panda'?'#3a3a46':null;
@@ -572,8 +573,9 @@ function drawAnimal(k,x,y,mood,blink){
 let bgBack=null,bgFront=null;
 function makeLayer(fn){const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const g=c.getContext('2d');g.setTransform(DPR*SC,0,0,DPR*SC,DPR*OX,0);withCtx(g,fn);return c;}
 // 손님·배경 그림 파일(img/*.webp, 나노바나나로 만든 그림). 없는 동물은 아래 코드 그림으로 그린다.
-// ax·cy: 그림 안에서 얼굴 가운데 위치(비율), hw: 그림 너비 중 얼굴 너비 비율.
-const ART={bear:{ax:.45,cy:.34,hw:.6},rabbit:{ax:.45,cy:.55,hw:.75}};
+// 값은 1024px 원본에서 잘라 낸 범위 [x0,y0,x1,y1]. 8장 모두 나비넥타이가 원본 (512,668)에 있어서 그 점을 몸의 나비넥타이 자리에 맞춘다.
+const ART={bear:[184,173,909,893],rabbit:[259,107,821,935],cat:[184,171,908,893],puppy:[179,201,909,892],panda:[185,173,908,892],penguin:[185,173,889,892],pig:[183,189,904,892],frog:[154,237,925,893]};
+const ART_S=.27;
 const IMG={};
 Object.keys(ART).concat('bg').forEach(k=>{const i=new Image();i.onload=()=>{IMG[k]=i;if(k==='bg')resize();};i.src='img/'+k+'.webp';});
 function paintBack(){
