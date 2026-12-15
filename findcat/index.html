@@ -366,8 +366,8 @@ const tufts=(W,H,hz,n,c1,c2)=>Array.from({length:n},(_,i)=>{const x=rf(0,W-8),y=
 const specks=(W,H,hz,n)=>Array.from({length:n},()=>{const x=rf(4,W-4),y=rf(hz+14,H-4),c=pick(['#fff','#ffe27a','#f6a3a3']);return `<circle cx="${x}" cy="${y}" r="2.4" fill="${c}"/><circle cx="${x}" cy="${y}" r=".9" fill="#f6c445"/>`;}).join('');
 const floorShadow=(W,hz)=>rect(0,hz,W,26,vg('floorSh',[[0,'#3c2814',.25],[1,'#3c2814',0]]));
 const THEMES=[
- {name:'아이 방',hz:.5,wall:['window','frame','clock','wallshelf','heart'],floor:['bed','shelf','toybox','teddy','lamp','plant','ball','blocks','dresser','basket','gift','chair'],
-  bg(W,H,hz){let s=rect(0,0,W,hz,'#c4e4cd');for(let x=20;x<W;x+=44)s+=rect(x,0,22,hz,'#b6dcc0');s+=bgDots(W,hz,'#d9efdf')+rect(0,0,W,hz,vg('wallSh',[[0,'#3c2814',.12],[1,'#3c2814',0]]));
+ {name:'아이 방',hz:.532,art:'room',wall:['window','frame','clock','wallshelf','heart'],floor:['bed','shelf','toybox','teddy','lamp','plant','ball','blocks','dresser','basket','gift','chair'],
+  bg(W,H,hz){if(this.art)return `<image href="img/bg_room.webp" width="${W}" height="${H}" preserveAspectRatio="none"/>`;let s=rect(0,0,W,hz,'#c4e4cd');for(let x=20;x<W;x+=44)s+=rect(x,0,22,hz,'#b6dcc0');s+=bgDots(W,hz,'#d9efdf')+rect(0,0,W,hz,vg('wallSh',[[0,'#3c2814',.12],[1,'#3c2814',0]]));
   s+=rect(0,hz,W,H-hz,vg('woodF',[[0,'#e0ad70'],[1,'#efc58f']]));
   for(let y=hz+4,i=0;y<H;y+=30,i++){if(i%2)s+=rect(0,y,W,30,'#7a4a20',.05);s+=`<line x1="0" x2="${W}" y1="${y+28}" y2="${y+28}" stroke="#c48f58" stroke-width="2"/>`;for(let x=(i%3)*50+30;x<W;x+=150)s+=`<line x1="${x}" x2="${x}" y1="${y}" y2="${y+28}" stroke="#c48f58" stroke-width="2"/>`+`<path d="M${x+20} ${y+12} q20 -4 40 0" stroke="#d9a76c" stroke-width="1.4" fill="none"/>`;}
   s+=floorShadow(W,hz)+`<rect y="${hz-10}" width="${W}" height="14" rx="2" fill="${gf('#fff6e8')}" ${K}/>`;
@@ -433,6 +433,14 @@ const THEMES=[
 ];
 function themeOf(L){return THEMES[(L-1)%THEMES.length];}
 
+// ---------- picture art (Nano Banana images in img/) ----------
+// ART: prop name -> [image width, image height, width in the scene]; the height follows the picture.
+const ART={bed:[269,244,150],shelf:[285,280,130],toybox:[247,201,96],teddy:[191,261,54],lamp:[144,300,50],blocks:[136,277,44]};
+function artProp(n,T){const a=T.art&&ART[n];if(!a)return P[n];return {...P[n],w:a[2],h:Math.round(a[2]*a[1]/a[0]),img:n};}
+// cat pictures in the cat's local coords (same frame as catSVG: bottom-centre 0,0)
+const CATART={sit:[-25,-72,60,72],lie:[-36,-41,66,44],peek:[-23,-31,46,34],tail:[-7,-44,20,44]};
+function catArt(pose){const [x,y,w,h]=CATART[pose];return `<image href="img/cat_${pose}.webp" x="${x}" y="${y}" width="${w}" height="${h}"/>`;}
+
 // ---------- level builder ----------
 function levelSpec(L){
   const W=Math.round(390+Math.min(L-1,24)*13), H=Math.round(W*1.75);
@@ -448,7 +456,7 @@ function buildLevel(L,attempt=0){
   const sp=levelSpec(L),W=sp.W,H=sp.H,hz=Math.round(H*T.hz);
   const props=[];
   const tryPlace=(name,zone)=>{
-    const p=P[name];
+    const p=artProp(name,T);
     for(let t=0;t<40;t++){
       let s,x,y;
       if(zone==='wall'){s=rf(.85,1.05);y=rf(H*.08+p.h*s,hz-14);}
@@ -490,7 +498,7 @@ function buildLevel(L,attempt=0){
   // draw list
   const items=[];
   const shG=T.snow?'url(#shadowB)':'url(#shadowG)';
-  props.forEach(q=>items.push({k:(q.zone==='wall'?0:1e4)+q.y,svg:`<g transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)}) scale(${q.s.toFixed(3)})">${q.zone==='floor'?`<ellipse cx="0" cy="-1" rx="${(q.p.w*.5).toFixed(1)}" ry="${Math.max(6,q.p.w*.09).toFixed(1)}" fill="${shG}"/>`:''}${q.p.d()}</g>`}));
+  props.forEach(q=>items.push({k:(q.zone==='wall'?0:1e4)+q.y,svg:`<g transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)}) scale(${q.s.toFixed(3)})">${q.zone==='floor'?`<ellipse cx="0" cy="-1" rx="${(q.p.w*.5).toFixed(1)}" ry="${Math.max(6,q.p.w*.09).toFixed(1)}" fill="${shG}"/>`:''}${q.p.img?`<image href="img/${q.p.img}.webp" x="${-q.p.w/2}" y="${-q.p.h}" width="${q.p.w}" height="${q.p.h}"/>`:q.p.d()}</g>`}));
   cats.forEach((c,i)=>{c.id=i;items.push({k:(c.host.zone==='wall'?0:1e4)+c.host.y+(c.after?.01:-.01),cat:c});});
   items.sort((a,b)=>a.k-b.k);
   const bg=T.bg(W,H,hz);
@@ -498,7 +506,7 @@ function buildLevel(L,attempt=0){
 }
 function placeCat(h,mode,cs){
   const {b}=h,ww=b.x1-b.x0,hh=b.y1-b.y0,flip=R()<.5,col=pick(CATC);
-  const c={mode,cs,flip,col,pose:'sit',after:false};
+  const c={mode,cs,flip,col,pose:'sit',after:false,art:!!THEME.art};
   if(mode==='top'){if(ww<44*cs)return null;c.ax=rf(b.x0+Math.min(ww*.3,20*cs),b.x1-Math.min(ww*.3,20*cs));c.ay=b.y0+2;c.after=true;c.pose='sit';c.cx=c.ax;c.cy=c.ay-36*cs;c.r=32*cs;}
   else if(mode==='lie'){if(ww<70*cs)return null;c.ax=rf(b.x0+34*cs,b.x1-34*cs);c.ay=b.y0+2;c.after=true;c.pose='lie';c.cx=c.ax+(flip?6:-6)*cs;c.cy=c.ay-14*cs;c.r=30*cs;}
   else if(mode==='peek'){if(ww<36*cs)return null;c.ax=rf(b.x0+Math.min(ww*.3,18*cs),b.x1-Math.min(ww*.3,18*cs));c.ay=b.y0+3*cs;c.pose='peek';c.cx=c.ax;c.cy=c.ay-17*cs;c.r=22*cs;}
@@ -506,7 +514,7 @@ function placeCat(h,mode,cs){
   else if(mode==='tail'){if(ww<30*cs)return null;const sd=R()<.5?-1:1;c.flip=sd<0;c.ax=rf(b.x0+ww*.2,b.x1-ww*.2);c.ay=b.y0+10*cs;c.pose='tail';c.cx=c.ax+(c.flip?-6:6)*cs;c.cy=c.ay-28*cs;c.r=20*cs;}
   return c;
 }
-function catGroupSVG(c){const sh=c.pose==='sit'||c.pose==='lie'?`<ellipse cx="${c.pose==='lie'?4*c.cs*(c.flip?-1:1):0}" cy="0" rx="${(c.pose==='lie'?32:21)*c.cs}" ry="${4.5*c.cs}" fill="url(#shadowG)"/>`:'';return `<g transform="translate(${c.ax.toFixed(1)} ${c.ay.toFixed(1)})">${sh}<g class="catg" data-id="${c.id}"><g transform="scale(${(c.flip?-1:1)*c.cs} ${c.cs})">${catSVG(c.pose,c.col)}</g></g></g>`;}
+function catGroupSVG(c){const sh=c.pose==='sit'||c.pose==='lie'?`<ellipse cx="${c.pose==='lie'?4*c.cs*(c.flip?-1:1):0}" cy="0" rx="${(c.pose==='lie'?32:21)*c.cs}" ry="${4.5*c.cs}" fill="url(#shadowG)"/>`:'';return `<g transform="translate(${c.ax.toFixed(1)} ${c.ay.toFixed(1)})">${sh}<g class="catg" data-id="${c.id}"><g transform="scale(${(c.flip?-1:1)*c.cs} ${c.cs})">${c.art?catArt(c.pose):catSVG(c.pose,c.col)}</g></g></g>`;}
 
 // ---------- view (zoom/pan) ----------
 const scene=$('scene'),world=$('world');
@@ -563,7 +571,7 @@ const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms);}catch(e){}};
 
 // ---------- game ----------
 let mode='menu',game=null;
-function trayIcon(c){return `<svg viewBox="-24 -36 48 40" data-id="${c.id}">${catHead(0,-14,16,c.col,false,stripeOf(c.col))}</svg>`;}
+function trayIcon(c){if(c.art)return `<svg viewBox="-26 -36 52 40" data-id="${c.id}"><image href="img/cat_peek.webp" x="-24" y="-34" width="48" height="35"/></svg>`;return `<svg viewBox="-24 -36 48 40" data-id="${c.id}">${catHead(0,-14,16,c.col,false,stripeOf(c.col))}</svg>`;}
 function startLevel(L){
   curLevel=L;sv('level',L);
   lev=buildLevel(L);
