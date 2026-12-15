@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>젤리 런</title>
+<script src="../common/kids.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Jua&display=swap">
@@ -212,16 +213,16 @@ function resetRun(){
 function toggle(){
   if(state!=='run')return;
   hintDone=true;
-  if(!split&&lines.length===2){lines[0].tx=-SIDE;lines[1].tx=SIDE;split=true;return;} // tapped again mid-join
+  if(!split&&lines.length===2){lines[0].tx=-SIDE;lines[1].tx=SIDE;split=true;KG.sfx.split();return;} // tapped again mid-join
   if(!split){
     const L=lines[0];let a,b;
     if(L.chain.length===1){const h=L.chain[0]/2;a=[h];b=[h];}
     else{a=[];b=[];L.chain.forEach((v,i)=>(i%2?b:a).push(v));}
     const l1=newLine(L.x,a),l2=newLine(L.x,b);l1.hist=L.hist.slice();l2.hist=L.hist.slice();
     l1.tx=-SIDE;l2.tx=SIDE;l1.w=l2.w=.25;
-    disposeLine(L);lines=[l1,l2];split=true;
+    disposeLine(L);lines=[l1,l2];split=true;KG.sfx.split();
   }else{
-    lines.forEach(l=>{l.tx=0;});split=false;
+    lines.forEach(l=>{l.tx=0;});split=false;KG.sfx.tap();
   }
 }
 function joinIfClose(){
@@ -235,18 +236,18 @@ function joinIfClose(){
 }
 
 function celebrate(L,v){
-  L.w=.45;
+  L.w=.45;KG.sfx.merge();
   texts.push({t:'합체!',x:L.x,y:2.1,z:-dist,life:1,col:colOf(v)});
   burst(L.x,.6,-dist,colOf(v),10);
 }
 function collect(L,cube){
   cube.taken=true;cube.fly={L,t:0,x:cube.mesh.position.x,y:cube.mesh.position.y,z:cube.mesh.position.z};
-  L.chain.push(cube.v);const n=normChain(L.chain);L.dirty=true;L.w=Math.max(L.w,.3);
+  L.chain.push(cube.v);const n=normChain(L.chain);L.dirty=true;L.w=Math.max(L.w,.3);if(!n)KG.sfx.pop(Math.log2(cube.v));
   texts.push({t:'+'+cube.v,x:cube.x,y:1.6,z:cube.z,life:.8,col:colOf(cube.v)});
   if(n)celebrate(L,L.chain[0]);
 }
 function hitBar(L,o){
-  o.wob=1;L.w=.6;slowT=.45;
+  o.wob=1;L.w=.6;slowT=.45;KG.sfx.bump();
   const min=split?2:4;
   if(L.chain.length>1){const v=L.chain.pop();burst(L.x,.5,-dist+.6,colOf(v),8);}
   else if(L.chain[0]>=min*2){L.chain[0]/=2;burst(L.x,.5,-dist+.6,colOf(L.chain[0]),8);}
@@ -292,7 +293,7 @@ function update(dt){
     if(state==='run'&&z<=course.finish){
       state='smash';
       if(split){lines.forEach(l=>{l.tx=0;});split=false;}
-      texts.push({t:'결승!',x:0,y:2.4,z:z-2,life:1.2,col:'#ff5fa2'});
+      texts.push({t:'결승!',x:0,y:2.4,z:z-2,life:1.2,col:'#ff5fa2'});KG.sfx.star();
     }
     if(state==='smash'){
       if(lines.length===1){
@@ -300,7 +301,7 @@ function update(dt){
         if(stopT>0){stopT-=dt;if(stopT<=0){state='end';endT=.9;}}
         else if(w&&z-sizeOf(L.chain[0])/2<=w.z+.35){
           if(tot>=w.v){w.hit=true;w.mesh.visible=false;broken++;nextWall++;burst(0,1.2,w.z,colOf(w.v),26,2.2);L.w=.4;
-            texts.push({t:'쾅!',x:0,y:2.6,z:w.z,life:.8,col:colOf(w.v)});
+            texts.push({t:'쾅!',x:0,y:2.6,z:w.z,life:.8,col:colOf(w.v)});KG.sfx.boom();
             if(nextWall>=WALLS){state='end';endT=1.6;for(let i=0;i<5;i++)burst(rand(-2,2),2,w.z-rand(0,3),Object.values(VCOL)[i*2],14,3);}}
           else{dist=-(w.z+.35+sizeOf(L.chain[0])/2);stopT=1.0;L.w=.7;w.wob=1;}
         }
@@ -613,7 +614,7 @@ function showMenu(){
 function startRun(){
   $('menu').hidden=true;$('resBox').hidden=true;$('bar').hidden=false;$('spacer').hidden=true;
   if(state!=='menu')resetRun();
-  state='run';hintDone=false;
+  state='run';hintDone=false;KG.sfx.start();
 }
 function showResult(){
   const mult=broken+1;
@@ -625,6 +626,7 @@ function showResult(){
   $('resTitle').classList.remove('pop');void $('resTitle').offsetWidth;$('resTitle').classList.add('pop');
   $('resMsg').textContent=(broken?`숫자 벽 ${broken}개를 쾅쾅 부쉈어요`:'결승선까지 왔어요!')+` (모두 ${tot})`;
   $('resCoins').textContent=earned;
+  broken>=5?KG.sfx.win():KG.sfx.merge();
   const g=$('resJelly').getContext('2d');g.clearRect(0,0,300,300);flatCube(g,150,150,200,tot>=2048?2048:2**Math.floor(Math.log2(Math.max(2,tot))));
   $('resBox').hidden=false;
 }
@@ -635,10 +637,12 @@ $('lvNext').onclick=()=>pickLvl(1);
 $('startBtn').onclick=startRun;
 $('upBtn').onclick=()=>{
   if(coins<upCost()){$('upBtn').classList.remove('shake');void $('upBtn').offsetWidth;$('upBtn').classList.add('shake');return;}
-  coins-=upCost();startE++;save();setCoins();showUp();resetRun();lines[0].w=.6;
+  coins-=upCost();startE++;KG.sfx.coin();save();setCoins();showUp();resetRun();lines[0].w=.6;
 };
 $('helpBtn').onclick=()=>{$('helpBox').hidden=false;drawHelpIcons();};
 $('helpOk').onclick=()=>{$('helpBox').hidden=true;};
+KG.initSound(K+'sound');
+(()=>{const top=document.querySelector('.top'),h=$('helpBtn'),s=KG.soundButton(null,'round');top.insertBefore(s,h.nextSibling);KG.follow(KG.home(top,s.nextSibling),$('menu'));})();
 $('homeBtn').onclick=showMenu;
 $('againBtn').onclick=()=>{level=Math.min(best,level+1);save();state='end';startRun();};
 

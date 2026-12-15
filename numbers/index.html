@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>숫자 대장</title>
+<script src="../common/kids.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Jua&display=swap">
@@ -247,10 +248,10 @@ function ui(){
   $('upBonus').className='up'+(upB>=MAX_B?' max':coins<costB()?' poor':'');
 }
 function showMenu(on){$('menu').hidden=!on;$('lvlPill').hidden=on;$('bar').hidden=on;$('spacer').hidden=!on;}
-function startGame(){if(state!=='menu')return;state='play';showMenu(false);$('lvlPill').textContent='레벨 '+level;}
+function startGame(){if(state!=='menu')return;state='play';showMenu(false);KG.sfx.start();$('lvlPill').textContent='레벨 '+level;}
 $('startBtn').addEventListener('click',e=>{e.stopPropagation();startGame();});
-$('upStart').addEventListener('click',()=>{if(upS>=MAX_S||coins<costS())return;coins-=costS();upS++;save();ui();if(state==='menu')n=startNum();});
-$('upBonus').addEventListener('click',()=>{if(upB>=MAX_B||coins<costB())return;coins-=costB();upB++;save();ui();});
+$('upStart').addEventListener('click',()=>{if(upS>=MAX_S||coins<costS())return;coins-=costS();upS++;KG.sfx.coin();save();ui();if(state==='menu')n=startNum();});
+$('upBonus').addEventListener('click',()=>{if(upB>=MAX_B||coins<costB())return;coins-=costB();upB++;KG.sfx.coin();save();ui();});
 function pickLevel(d){const v=Math.max(1,Math.min(best,level+d));if(v===level)return;level=v;save();toMenu();}
 $('lvPrev').addEventListener('click',()=>pickLevel(-1));
 $('lvNext').addEventListener('click',()=>pickLevel(1));
@@ -258,6 +259,8 @@ $('nextBtn').addEventListener('click',()=>{$('winBox').hidden=true;toMenu();});
 $('retryBtn').addEventListener('click',()=>{$('loseBox').hidden=true;toMenu();});
 $('helpBtn').addEventListener('click',()=>$('helpBox').hidden=false);
 $('helpOk').addEventListener('click',()=>$('helpBox').hidden=true);
+KG.initSound(K+'sound');
+(()=>{const top=document.querySelector('.top'),h=$('helpBtn'),s=KG.soundButton(null,'round');top.insertBefore(s,h.nextSibling);KG.follow(KG.home(top,s.nextSibling),$('menu'));})();
 function toMenu(){setupLevel();state='menu';showMenu(true);ui();}
 ui();showMenu(true);
 
@@ -266,8 +269,8 @@ const numW=v=>Math.min(1.9,.55*String(v).length+.35);
 const numK=v=>numW(v)/(.55*String(v).length+.35); // long numbers shrink so lanes stay passable
 function burst(x,y,z,color,cnt,pow){for(let i=0;i<cnt;i++)parts.push({x,y,z,vx:(Math.random()-.5)*pow,vy:Math.random()*pow*.8+1,vz:(Math.random()-.3)*pow,life:.9+Math.random()*.5,c:color,s:.18+Math.random()*.22});}
 function floatTxt(txt,c){floats.push({txt,c,life:1});}
-function lose(why){if(state!=='play')return;state='dead';deadWhy=why;burst(px,py+.8,pz,'#5b5ef5',40,7);endT=0;shake=.4;}
-function win(){state='won';endT=0;
+function lose(why){if(state!=='play')return;state='dead';deadWhy=why;KG.sfx.lose();burst(px,py+.8,pz,'#5b5ef5',40,7);endT=0;shake=.4;}
+function win(){state='won';endT=0;KG.sfx.win();
   const base=20+level*4;const got=Math.round(base*mult*(1+upB*.1));
   coins+=got;level++;if(level>best)best=level;save();
   $('winMult').textContent='×'+mult;$('winCoins').textContent=got;$('winNum').textContent='내 숫자 '+n;
@@ -285,14 +288,14 @@ function update(dt){
     const rp=lvl.ramps.find(r=>pz>=r.z0&&pz<r.z1&&Math.abs(px)<=1.7);
     if(!air){
       if(rp){onRamp=rp;py=(pz-rp.z0)/(rp.z1-rp.z0)*1.4;}
-      else if(onRamp){air=true;vy=pz>=onRamp.z1-.6?6:0;onRamp=null;}
+      else if(onRamp){air=true;vy=pz>=onRamp.z1-.6?6:0;if(vy)KG.sfx.jump();onRamp=null;}
       else if(!onSolid(px,pz)){air=true;vy=0;}
       else py=0;
     }
     if(air){
       vy-=GRAV*dt;py+=vy*dt;
       if(py<=0&&py>-.5&&onSolid(px,pz)){py=0;vy=0;air=false;}
-      if(py<-6){deadWhy='fall';state='dead';endT=0;}
+      if(py<-6){deadWhy='fall';state='dead';endT=0;KG.sfx.lose();}
     }
     // numbers and saws
     for(const e of lvl.ents){
@@ -301,18 +304,18 @@ function update(dt){
         if(py>1.6||py<-.6)continue;
         if(Math.abs(e.x-px)<(numW(e.v)+numW(n))*.45){
           if(e.v>n&&Math.abs(e.x-px)>(numW(e.v)+numW(n))*.36)continue;
-          if(e.v<=n){e.dead=true;const pop=e.v>=n*.5&&e.v>3;n+=e.v;burst(e.x,.8,e.z,pop?'#ffc23d':'#2fa8ee',pop?40:14,pop?9:5);if(pop){shake=.25;floatTxt('펑! +'+e.v,'#ff8a00');}else floatTxt('+'+e.v,'#2fa8ee');}
+          if(e.v<=n){e.dead=true;const pop=e.v>=n*.5&&e.v>3;n+=e.v;burst(e.x,.8,e.z,pop?'#ffc23d':'#2fa8ee',pop?40:14,pop?9:5);if(pop){shake=.25;KG.sfx.boom();floatTxt('펑! +'+e.v,'#ff8a00');}else{KG.sfx.plus();floatTxt('+'+e.v,'#2fa8ee');}}
           else{e.hit=true;lose('big');}
         }
       }else if(e.k==='saw'&&inv<=0&&py<1.4){
         const sx=Math.sin(t*e.sp+e.ph)*e.amp;
-        if(Math.abs(sx-px)<.7+numW(n)*.4){const k=Math.ceil(n*.3);n=Math.max(1,n-k);inv=1;shake=.3;burst(px,.8,pz,'#ffc23d',16,6);floatTxt('-'+k,'#ff4b4b');}
+        if(Math.abs(sx-px)<.7+numW(n)*.4){const k=Math.ceil(n*.3);n=Math.max(1,n-k);inv=1;shake=.3;KG.sfx.minus();burst(px,.8,pz,'#ffc23d',16,6);floatTxt('-'+k,'#ff4b4b');}
       }
     }
     // walls after the finish line
     for(const w of lvl.walls){
       if(w.broken||pz<w.z-.6)continue;
-      if(n>=w.req){w.broken=true;mult=w.m;shake=.25;for(let i=0;i<26;i++)parts.push({x:(Math.random()-.5)*6,y:Math.random()*2.4,z:w.z,vx:(Math.random()-.5)*6,vy:Math.random()*6,vz:Math.random()*8,life:1+Math.random()*.6,c:wallColor(lvl.walls.indexOf(w)),s:.3+Math.random()*.3});}
+      if(n>=w.req){w.broken=true;mult=w.m;shake=.25;KG.sfx.boom();KG.sfx.star();for(let i=0;i<26;i++)parts.push({x:(Math.random()-.5)*6,y:Math.random()*2.4,z:w.z,vx:(Math.random()-.5)*6,vy:Math.random()*6,vz:Math.random()*8,life:1+Math.random()*.6,c:wallColor(lvl.walls.indexOf(w)),s:.3+Math.random()*.3});}
       else{pz=w.z-.6;win();}
       break;
     }
