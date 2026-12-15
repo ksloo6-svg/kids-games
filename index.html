@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fff6e5">
 <title>이든 게임 모음</title>
-<link rel="icon" type="image/png" href="snowball/icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="이든 게임">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="common/kids.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
@@ -29,10 +36,15 @@ h1{margin:8px 0 24px;text-align:center;font-size:clamp(32px,9vw,48px);font-weigh
 .game{
   display:flex;flex-direction:column;align-items:center;gap:10px;
   background:var(--card);border-radius:28px;padding:18px 12px 16px;
-  text-decoration:none;color:inherit;box-shadow:var(--shadow);
+  text-decoration:none;color:inherit;box-shadow:0 6px 0 var(--c,rgba(43,43,69,.12));
+  border:4px solid var(--c,transparent);
   transition:transform .1s;-webkit-tap-highlight-color:transparent;
 }
-.game:active{transform:translateY(4px) scale(.97);box-shadow:0 2px 0 rgba(43,43,69,.12)}
+.game span{color:var(--ink)}
+.game:nth-child(6n+1){--c:#ffb3c7}.game:nth-child(6n+2){--c:#ffd27a}.game:nth-child(6n+3){--c:#a8e0a0}
+.game:nth-child(6n+4){--c:#9fd3ff}.game:nth-child(6n+5){--c:#c9b3ff}.game:nth-child(6n){--c:#ffbf94}
+.game.soon{--c:#e6dccb}
+.game:active{transform:translateY(4px) scale(.97);box-shadow:0 2px 0 var(--c,rgba(43,43,69,.12))}
 .game img{width:100%;max-width:140px;aspect-ratio:1;border-radius:24%}
 .game span{font-size:22px;text-align:center}
 .reload{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px;width:52px;height:52px;border:0;border-radius:50%;background:#fff;box-shadow:var(--shadow);font-size:26px;line-height:52px;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
@@ -97,7 +109,8 @@ h1{margin:8px 0 24px;text-align:center;font-size:clamp(32px,9vw,48px);font-weigh
 <script>
 // Home-screen bookmarks have no browser reload: this button and every game link add a fresh query string so the newest version loads instead of a cached one.
 document.getElementById('reload').onclick=()=>location.replace(location.pathname+'?r='+Date.now());
-document.querySelectorAll('a.game').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();location.href=a.getAttribute('href')+'?r='+Date.now();}));
+// 목록에서 연 게임엔 🎮(게임 목록으로) 버튼이 보이도록 표시를 남긴다 (common/kids.js).
+document.querySelectorAll('a.game').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();try{sessionStorage.setItem('kg-from-list','1');}catch(_){}location.href=a.getAttribute('href')+'?r='+Date.now();}));
 </script>
 </body>
 </html>

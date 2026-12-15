@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>알록달록 색칠</title>
+<script src="../common/kids.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
@@ -904,5 +905,6 @@ window.coloringDebug={openDraw,getTrace:()=>trace,traceMove,bucket:(x,y,c)=>{col
 
 (async()=>{await loadWorks();renderTabs();renderGrid()})();
 </script>
+<script>/* 🎮 게임 목록 버튼 (common/kids.js) */(()=>{const g=id=>document.getElementById(id);KG.home(g('galleryBtn').parentNode,g('galleryBtn'),'round');})();</script>
 </body>
 </html>

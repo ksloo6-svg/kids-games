@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>계단 레이스</title>
+<script src="../common/kids.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Jua&display=swap">
@@ -242,7 +243,7 @@ function tryMove(c,nx,ny){
       let need=0;for(let s=ci+1;s<=t.s;s++)if(row[s]!==c.col)need++;
       if(need>c.blocks){c.blockT=.7;c.stuckT+=1/60;return false;}
       for(let s=ci+1;s<=t.s;s++)if(row[s]!==c.col){
-        row[s]=c.col;c.blocks--;
+        row[s]=c.col;c.blocks--;if(c.isMe)KG.sfx.step(s);
         const py=gapS(t.g)+(s+.5)*SL;
         for(let i=0;i<4;i++)parts.push({x:LANES[t.l]+rand(-.5,.5),y:py,vx:rand(-1,1),vy:rand(.5,2),life:.45,col:COLORS[c.col].l,kind:'dot'});
       }
@@ -257,6 +258,7 @@ function moveBy(c,dx,dy){
 }
 
 function knock(c,from){
+  if(c.isMe||from.isMe)KG.sfx.bump();
   c.stun=1.3;c.inv=2.6;c.move=false;
   const n=c.blocks;c.blocks=0;
   const sp=spot(c.x,c.y);
@@ -371,12 +373,12 @@ function update(dt){
         if(!b.alive||b.k!==sp.f||(b.grey&&b.ft<1))continue;
         if(!b.grey&&b.col!==c.col)continue;
         if(Math.abs(b.x-c.x)<.6&&Math.abs(b.y-c.y)<.6){
-          b.alive=false;b.rt=4.5;c.blocks++;
+          b.alive=false;b.rt=4.5;c.blocks++;if(c.isMe)KG.sfx.pop(c.blocks%12);
           parts.push({x:b.x,y:b.y,vx:0,vy:2.5,life:.35,col:COLORS[c.col].c,kind:'brick'});
         }
       }
       if(!c.finished&&c.y>=finishY){
-        c.finished=true;order.push(c);
+        c.finished=true;order.push(c);if(c.isMe)KG.sfx.star();
         for(let i=0;i<30;i++)parts.push({x:c.x,y:c.y+1,vx:rand(-3,3),vy:rand(1,5),life:1.2,col:COLORS[i%7].c,kind:'conf'});
         // the race goes on after a friend arrives, so I can still come 2nd or 3rd
         if(state==='race'){if(c===me||order.length>=chars.length-1){state='end';endT=1.8;}else{toastT=2.2;toastC=c;}}
@@ -397,7 +399,7 @@ function update(dt){
   }
   for(const p of parts){if(p.z===undefined)p.z=(groundH(p.x,p.y)??(me?me.h||0:0))+.6;p.x+=p.vx*dt;p.z+=p.vy*dt;p.vy-=(p.kind==='conf'?4:7)*dt;p.life-=dt;}
   parts=parts.filter(p=>p.life>0);
-  if(state==='ready'){readyT-=dt;if(readyT<=0)state='race';}
+  if(state==='ready'){readyT-=dt;if(readyT<=0){state='race';KG.sfx.start();}}
   toastT=Math.max(0,toastT-dt);
   if(state==='end'){endT-=dt;if(endT<=0)showResult();}
   const ty=me?me.y:0;camY+=(ty-camY)*Math.min(1,dt*5);
@@ -797,6 +799,7 @@ function showResult(){
   $('resTitle').textContent=my===0?'1등! 최고예요!':(my+1)+'등! 잘했어요!';
   $('resTitle').classList.remove('pop');void $('resTitle').offsetWidth;$('resTitle').classList.add('pop');
   $('resCoins').textContent=earn;
+  my===0?KG.sfx.win():KG.sfx.merge();
   $('againBtn').textContent=my===0?'다음 레벨 ▶':'다시 하기';
   $('resBox').hidden=false;
   podT=0;podRank=rank;
@@ -833,7 +836,7 @@ function buildShop(){
     if(!has){const p=document.createElement('span');p.className='c';p.innerHTML='<i class="coin"></i>'+hh.cost;b.appendChild(p);}
     b.onclick=()=>{
       if(owned.includes(hh.id)){myHat=hh.id;}
-      else if(coins>=hh.cost){coins-=hh.cost;owned.push(hh.id);myHat=hh.id;}
+      else if(coins>=hh.cost){coins-=hh.cost;owned.push(hh.id);myHat=hh.id;KG.sfx.coin();}
       else{b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return;}
       save();setCoins();buildShop();newRace();
     };
@@ -864,6 +867,8 @@ $('shopBtn').onclick=()=>{buildShop();$('shopBox').hidden=false;};
 $('shopOk').onclick=()=>{$('shopBox').hidden=true;};
 $('helpBtn').onclick=()=>{$('helpBox').hidden=false;drawHelpIcons();};
 $('helpOk').onclick=()=>{$('helpBox').hidden=true;};
+KG.initSound(K+'sound');
+(()=>{const top=document.querySelector('.top'),h=$('helpBtn'),s=KG.soundButton(null,'round');top.insertBefore(s,h.nextSibling);KG.follow(KG.home(top,s.nextSibling),$('menu'));})();
 $('homeBtn').onclick=showMenu;
 $('againBtn').onclick=()=>{$('resBox').hidden=true;startRace();};
 

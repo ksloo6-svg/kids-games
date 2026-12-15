@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>구멍 먹보</title>
+<script src="../common/kids.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Jua&display=swap">
@@ -469,7 +470,7 @@ const lim=()=>city.W/2+ROAD/2-.3;
 function addPts(h,p){
   h.score+=p;if(h.lvl>=MAXLV)return;h.prog+=p;
   while(h.lvl<MAXLV&&h.prog>=need(h.lvl)){h.prog-=need(h.lvl);h.lvl++;h.hr=radOf(h.lvl);h.pulse=1;
-    if(h.me){texts.push({t:'커졌어요!',h,y:1.5,life:1.2,col:'#6ccf3a',big:true});burst(h.x,h.z,h.hr);}}
+    if(h.me){texts.push({t:'커졌어요!',h,y:1.5,life:1.2,col:'#6ccf3a',big:true});burst(h.x,h.z,h.hr);KG.sfx.merge();}}
   if(h.lvl>=MAXLV)h.prog=0;
 }
 function burst(x,z,r){for(let i=0;i<18;i++){const t=Math.random()*7;parts.push({x:x+Math.cos(t)*r,y:.2,z:z+Math.sin(t)*r,vx:Math.cos(t)*rand(2,4),vy:rand(3,6),vz:Math.sin(t)*rand(2,4),life:.9,col:RAINBOW[i%6]});}}
@@ -531,7 +532,7 @@ function updateObjs(dt,now){
         if(d2<lim*lim){
           o.fall={h,ox:dx,oz:dz,y:0,vy:0,rx:rand(-2.5,2.5),rz:rand(-2.5,2.5)};o.mesh.matrixAutoUpdate=true;
           addPts(h,o.pts);if(solo&&h.me)eatenPts+=o.pts;
-          if(h.me)texts.push({t:'+'+o.pts,x:o.x,y:1+o.size,z:o.z,life:.8,col:'#ffffff'});
+          if(h.me){texts.push({t:'+'+o.pts,x:o.x,y:1+o.size,z:o.z,life:.8,col:'#ffffff'});KG.sfx.gulp(o.size*4);}
           break;
         }
       }else if(d2<(h.r*.8)**2){o.wob=.4;}
@@ -543,8 +544,8 @@ function update(dt,now){
   if(!city)return;
   if(state==='play'){
     timeLeft-=dt;
-    if(solo&&eatenPts/city.total*100>=soloGoal(level)&&!ended){ended=true;endT=1.2;texts.push({t:'성공!',h:me,y:2,life:1.4,col:'#ffd23d',big:true});burst(me.x,me.z,me.r);}
-    if(timeLeft<=0&&!ended){timeLeft=0;ended=true;endT=1.0;texts.push({t:'끝!',h:me,y:2,life:1.2,col:'#ff5a5a',big:true});}
+    if(solo&&eatenPts/city.total*100>=soloGoal(level)&&!ended){ended=true;endT=1.2;texts.push({t:'성공!',h:me,y:2,life:1.4,col:'#ffd23d',big:true});burst(me.x,me.z,me.r);KG.sfx.star();}
+    if(timeLeft<=0&&!ended){timeLeft=0;ended=true;endT=1.0;texts.push({t:'끝!',h:me,y:2,life:1.2,col:'#ff5a5a',big:true});KG.sfx.whoosh();}
     if(ended){endT-=dt;if(endT<=0){state='result';showResult();}}
     else moveHoles(dt);
     boardT-=dt;if(boardT<=0){boardT=.25;showHud();}
@@ -657,7 +658,7 @@ function showMenu(){
 function startRun(){
   $('menu').hidden=true;$('resBox').hidden=true;
   if(state!=='menu')resetRun();
-  state='play';showHud();
+  state='play';showHud();KG.sfx.start();
 }
 function showResult(){
   showHud();
@@ -674,6 +675,7 @@ function showResult(){
   coins+=earned;if(level>=best)best=level+1;
   save();setCoins();
   $('resTitle').textContent=title;$('resMsg').textContent=msg;$('resCoins').textContent=earned;
+  (title.includes('1등')||title==='성공!')?KG.sfx.win():KG.sfx.merge();
   $('resTitle').classList.remove('pop');void $('resTitle').offsetWidth;$('resTitle').classList.add('pop');
   $('resBox').hidden=false;
 }
@@ -685,7 +687,7 @@ function showSkins(){
     b.append(c);const n=document.createElement('span');n.textContent=s.name;b.append(n);
     if(!owned.includes(s.id)){const p=document.createElement('span');p.className='c';p.innerHTML=`<i class="coin"></i>${s.cost}`;b.append(p);}
     b.onclick=()=>{
-      if(!owned.includes(s.id)){if(coins<s.cost){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return;}coins-=s.cost;owned.push(s.id);}
+      if(!owned.includes(s.id)){if(coins<s.cost){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return;}coins-=s.cost;owned.push(s.id);KG.sfx.coin();}
       skin=s.id;save();setCoins();if(me)setRim(me,skin);drawSkinIcons();showSkins();
     };
     $('skinList').append(b);
@@ -701,6 +703,8 @@ $('skinBtn').onclick=showSkins;
 $('skinOk').onclick=()=>{$('skinBox').hidden=true;};
 $('helpBtn').onclick=()=>{$('helpBox').hidden=false;drawSkinIcons();};
 $('helpOk').onclick=()=>{$('helpBox').hidden=true;};
+KG.initSound(K+'sound');
+(()=>{const top=document.querySelector('.top'),h=$('helpBtn'),s=KG.soundButton(null,'round');top.insertBefore(s,h.nextSibling);KG.follow(KG.home(top,s.nextSibling),$('menu'));})();
 $('homeBtn').onclick=showMenu;
 $('againBtn').onclick=()=>{level=Math.min(best,level+1);save();state='end';startRun();};
 
