@@ -8,7 +8,7 @@
 - 작은 그림은 `img/items.webp` 한 장, 자리는 `AT`, 그리기는 `sp(ctx,이름,x,y,높이,ax,ay,좌우배율)`.
 - 레벨(`makeLevel`): 레벨 번호 시드. 점프대·물 틈(3레벨부터)·번개 발판·물건·울퉁불퉁. 높이는 4px 간격 배열 `G`, `gy(L,p)`로 읽음.
 - 물리(`stepTruck`): 가로 속도는 경사와 상관없이 일정해서 끼지 않음. 바퀴 2개가 따로 떨어지고 차체는 스프링. 기울기 ±0.42라 뒤집히지 않음. 틈에 빠지면 `t.res`(풍선 구조).
-- 친구 속도는 나와의 거리로 조절. 9레벨까지는 거의 1등, 그 뒤로 1~3등이 섞임.
+- 경쟁(2026-12-22): 4등에서 출발. 친구 셋은 `PACE` 기본 속도로 각자 달리고, 300 넘게 앞서면 기다리고 380 넘게 뒤처지면 따라옴. 가끔 스스로 터보(`nb`). 등수 표시 `setRank`, 코인 10개마다 자동 터보 `setTurbo`, 결과는 시상대 `podium`.
 - 저장 키: monstertruck-save, monstertruck-sound.
 - 원본 그림·자르기 스크립트: 프로젝트 파일 monstertruck/art, monstertruck/proto(pack.py, cut_trucks.py).
 - 디버그: `window.__dbg` (startRace(lv), sim(n), stop(), draw(dt), S, R).
