@@ -70,8 +70,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .opt{flex:none;width:52px;height:52px;padding:0;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #e6d8c8;overflow:hidden;display:grid;place-items:center}
 .opt.sq{border-radius:18px}
 .opt.on,.opt:active{box-shadow:0 0 0 5px var(--red);transform:none}
+.opt.car{width:104px;height:75px;position:relative}
+.price{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);background:#ffd12e;color:var(--ink);border:2.5px solid var(--ink);border-radius:12px;padding:0 9px;font-size:17px;line-height:22px}
 .opt canvas{width:100%;height:100%;display:block}
-.tab{font-size:21px;padding:9px 17px;background:#f3e6d6;color:var(--ink);box-shadow:none;border-radius:18px}
+.tab{white-space:nowrap;font-size:20px;padding:9px 14px;background:#f3e6d6;color:var(--ink);box-shadow:none;border-radius:18px}
 .tab.on{background:#ffd12e}.tab:active{box-shadow:none}
 .dim{position:fixed;inset:0;z-index:10;background:rgba(50,28,18,.42);display:grid;place-items:center;padding:calc(var(--t) + 10px) calc(var(--r) + 14px) calc(var(--b) + 10px) calc(var(--l) + 14px)}
 .card{background:#fff;border-radius:32px;padding:18px 22px 22px;width:100%;max-width:390px;text-align:center;box-shadow:0 10px 0 rgba(74,36,24,.25);max-height:100%;overflow:auto}
@@ -87,7 +89,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   #goBtn{font-size:30px;padding:11px 40px}
   .say{top:calc(var(--t) + 14px);font-size:23px}
   #deco .bottom{left:auto;right:0;top:0;width:min(46%,390px);justify-content:center;padding-left:0}
-  #deco .say{display:none}#build .say{left:calc(var(--l) + 72px);transform:none}
+  #deco .say,#deco .sp{display:none}#build .say{left:calc(var(--l) + 72px);transform:none}
   .opt{width:48px;height:48px}
   #resArt{width:190px;height:120px}.card h2{font-size:36px}.card p{margin:4px 0}
   #count{top:12%}
@@ -105,7 +107,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <button class="round t arrow" id="nextT" aria-label="다음 트럭">▶</button>
   <div class="bottom">
     <div class="row"><button class="round t" id="lvPrev" aria-label="이전 레벨">◀</button><div class="pill" id="lvText">레벨 1</div><button class="round t" id="lvNext" aria-label="다음 레벨">▶</button></div>
-    <div class="row"><button class="round" id="decoBtn" aria-label="꾸미기" style="width:64px;height:64px;font-size:32px">🎨</button><button id="goBtn">출발!</button></div>
+    <div class="row"><button class="round" id="decoBtn" aria-label="자동차 고르기와 꾸미기" style="width:64px;height:64px;font-size:32px">🚙</button><button id="goBtn">출발!</button></div>
   </div>
 </div>
 
@@ -115,10 +117,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </div>
 
 <div class="screen" id="deco" hidden>
-  <div class="bar"><button class="round" id="decoHome" aria-label="처음 화면">🏠</button><button class="round" id="rebuild" aria-label="다시 조립하기">🔧</button></div>
-  <div class="say pill" id="decoSay">문질러서 색칠해요!</div>
+  <div class="bar"><button class="round" id="decoHome" aria-label="처음 화면">🏠</button><button class="round" id="rebuild" aria-label="다시 조립하기">🔧</button><span class="sp"></span><div class="pill coin" id="coinD">0</div></div>
+  <div class="say pill" id="decoSay">어떤 차를 탈까요?</div>
   <div class="bottom">
-    <div class="tools"><div class="row" style="margin-bottom:8px"><button class="tab on" data-tab="paint">색칠</button><button class="tab" data-tab="wheel">바퀴</button><button class="tab" data-tab="roof">지붕</button><button class="tab" data-tab="tail">뒤</button></div><div class="opts" id="opts"></div></div>
+    <div class="tools"><div class="row" style="margin-bottom:8px"><button class="tab on" data-tab="car">자동차</button><button class="tab" data-tab="wheel">바퀴</button><button class="tab" data-tab="roof">지붕</button><button class="tab" data-tab="tail">뒤</button></div><div class="opts" id="opts"></div></div>
     <button id="decoGo">다 됐어!</button>
   </div>
 </div>
@@ -137,7 +139,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
 <div class="dim" id="help" hidden><div class="card">
   <h2>이렇게 놀아요</h2>
-  <p>🔧 조각을 끌어 트럭을 조립해요.</p><p>🎨 색을 고르고 트럭을 문질러요.</p><p>🏁 오른쪽 버튼을 꾹 누르면 달려요.</p><p>⚡ 번개를 밟으면 슝! 빨라져요.</p><p>🎈 빠져도 풍선이 구해 줘요.</p>
+  <p>🔧 조각을 끌어 트럭을 조립해요.</p><p>🚙 자동차를 고르고 바퀴와 장식을 달아요.</p><p>🏁 오른쪽 버튼을 꾹 누르면 달려요.</p><p>⚡ 번개를 밟으면 슝! 빨라져요.</p><p>🎈 빠져도 풍선이 구해 줘요.</p>
   <button id="helpOk">알겠어!</button>
 </div></div>
 
@@ -183,29 +185,11 @@ const IMG={};
 const load=n=>new Promise(r=>{const i=new Image();i.onload=()=>{IMG[n]=i;r();};i.onerror=()=>r();i.src='img/'+n+'.webp';});
 // 그림 한 개: 아래 가운데(ax,ay 비율)를 (x,y)에 맞춰 높이 h로
 function sp(c,n,x,y,h,ax=.5,ay=1,fx=1){const a=AT[n],w=h*a[2]/a[3];c.save();c.translate(x,y);c.scale(fx,1);c.drawImage(IMG.items,a[0],a[1],a[2],a[3],-w*ax,-h*ay,w,h);c.restore();}
-let wheelC=[],wheelDark=null;const LIGHT={},PAINT={},SKIN={};
+let wheelC=[],wheelDark=null;
 function prepWheels(){
   for(let i=0;i<WHEELS;i++){const c=mk(240,240);if(IMG.wheels)c.getContext('2d').drawImage(IMG.wheels,i*240,0,240,240,0,0,240,240);wheelC.push(c);}
   wheelDark=mk(240,240);const g=wheelDark.getContext('2d');g.drawImage(wheelC[0],0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(28,20,22,.72)';g.fillRect(0,0,240,240);
 }
-// 색칠: 트럭 그림의 밝기만 남긴 판(LIGHT)에 문지른 색(PAINT)을 곱해서 올린다
-function lightOf(k){
-  if(LIGHT[k])return LIGHT[k];const c=mk(864,648),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(IMG['truck_'+k],0,0);
-  try{const d=g.getImageData(0,0,864,648),a=d.data;for(let i=0;i<a.length;i+=4){const v=Math.max(a[i],a[i+1],a[i+2])/255;a[i]=a[i+1]=a[i+2]=255*clamp((v-.25)/.65*.88+.12,.1,1);}g.putImageData(d,0,0);}catch(e){}
-  return LIGHT[k]=c;
-}
-function paintOf(k){return PAINT[k]||(PAINT[k]=mk(432,324));}
-function reskin(k){
-  const im=IMG['truck_'+k];if(!im)return;const c=SKIN[k]||(SKIN[k]=mk(864,648)),g=c.getContext('2d');
-  const l=reskin.l||(reskin.l=mk(864,648)),q=l.getContext('2d');
-  q.globalCompositeOperation='source-over';q.clearRect(0,0,864,648);q.drawImage(paintOf(k),0,0,864,648);
-  q.globalCompositeOperation='multiply';q.drawImage(lightOf(k),0,0);
-  q.globalCompositeOperation='destination-in';q.drawImage(paintOf(k),0,0,864,648);q.drawImage(im,0,0,864,648);
-  g.clearRect(0,0,864,648);g.drawImage(im,0,0,864,648);g.drawImage(l,0,0);
-}
-function loadPaint(k){return new Promise(r=>{const d=ls.get('monstertruck-paint-'+k);if(!d)return r();const i=new Image();i.onload=()=>{paintOf(k).getContext('2d').drawImage(i,0,0);reskin(k);r();};i.onerror=()=>r();i.src=d;});}
-const savePaint=k=>ls.set('monstertruck-paint-'+k,paintOf(k).toDataURL('image/png'));
-
 const ink=(c,w)=>{c.lineWidth=w||7;c.strokeStyle=INK;c.lineJoin=c.lineCap='round';c.stroke();};
 function star(c,x,y,r,r2){c.beginPath();for(let i=0;i<10;i++){const q=i%2?r2:r,a=-Math.PI/2+i*Math.PI/5;c.lineTo(x+q*Math.cos(a),y+q*Math.sin(a));}c.closePath();}
 // 장식: (0,0)이 붙는 자리, 트럭 그림 좌표 크기
@@ -218,19 +202,19 @@ const DECO={
 // 얼굴은 창문 안에 보이게: (x,y)는 얼굴 가운데
 function driver(c,i,x,y,h){const n=DRV[i],a=AT[n],top=n==='rabbit'?.47:.36;sp(c,n,x,y,h*a[3]/380,.43,top);}
 // 차체: 원점이 (585.5,540). look={wh,roof,tail}, drv=-1이면 빈 자리
-function drawBody(c,k,look,drv,skin,eng){
+function drawBody(c,k,look,drv,eng){
   const d=tdef(k);c.save();c.translate(-585.5,-540);
   if(drv>=0)driver(c,drv,636,312,205);
   if(look.tail){c.save();c.translate(d.tail[0],d.tail[1]);DECO[TAIL[look.tail]](c);c.restore();}
   if(eng!==false){c.save();c.translate(d.eng[0],d.eng[1]);DECO.engine(c);c.restore();}
-  const im=(skin&&SKIN[k])||IMG['truck_'+k];if(im)c.drawImage(im,0,0,1152,864);
+  const im=IMG['truck_'+k];if(im)c.drawImage(im,0,0,1152,864);
   if(look.roof){c.save();c.translate(d.roof[0],d.roof[1]);DECO[ROOF[look.roof]](c);c.restore();}
   c.restore();}
 function drawWheel(c,wh,x,y,r,a){c.save();c.translate(x,y);c.rotate(a);c.drawImage(wh<0?wheelDark:wheelC[wh],-r,-r,r*2,r*2);c.restore();}
 // 멈춰 있는 트럭 (첫 화면·꾸미기·결과)
 function still(c,k,x,y,s,o){o=o||{};const look=deco(k);c.save();c.translate(x,y);c.scale(s,s);
   for(const q of [-282,282])drawWheel(c,-1,q+48,100,150,o.rot||0);
-  c.save();c.translate(0,o.dy||0);c.rotate(o.ang||0);drawBody(c,k,look,o.drv===undefined?0:o.drv,true);c.restore();
+  c.save();c.translate(0,o.dy||0);c.rotate(o.ang||0);drawBody(c,k,look,o.drv===undefined?0:o.drv);c.restore();
   for(const q of [-282,282])drawWheel(c,look.wh,q,121,150,o.rot||0);c.restore();}
 
 // ---------- 레벨 ----------
@@ -333,7 +317,7 @@ function drawTruck(t){
   if(t.res)sp(X,'balloons',t.p-6,t.by-62,150,.45);
   X.translate(t.p,t.by);X.rotate(t.ang);
   if(t.boost>0)sp(X,'flame',-150,-2,74+Math.random()*16,.93,.5);
-  X.scale(TS,TS);drawBody(X,t.k,t.look,t.drv,t.me);X.restore();
+  X.scale(TS,TS);drawBody(X,t.k,t.look,t.drv);X.restore();
   for(let i=0;i<2;i++)drawWheel(X,t.look.wh,t.p+AX[i],t.w[i].y+t.w[i].off-t.lane*12,WR,t.rot);
 }
 const RD=46;// 길 폭(앞뒤 깊이)
@@ -344,7 +328,7 @@ function drawBgTiles(place,cam,vw,line,cy,vh){
   X.fillStyle=P.base;X.fillRect(0,bh-cy*.22-2,vw,vh);
 }
 function drawRace(){
-  const land=W>H,z=land?Math.min(W/900,H/410):Math.min(W/540,H/800),vw=W/z,vh=H/z,L=R.L,P=PLACES[L.place];
+  const land=W>H,z=land?Math.min(W/1180,H/530):Math.min(W/770,H/1100),vw=W/z,vh=H/z,L=R.L,P=PLACES[L.place];
   const line=land?vh*.74:vh*.64,cam=R.cam-vw*(land?.33:.36),cy=clamp(R.cy,-90,70);
   X.save();X.scale(z,z);drawBgTiles(L.place,cam,vw,line,cy,vh);
   X.translate(-cam,line-cy+(Math.random()-.5)*R.shake);
@@ -396,7 +380,7 @@ function startBuild(){
   const o=[2,1,4,0,3];B.ps.forEach((p,i)=>{p.slot=o[i];p.x=p.y=null;});}
 function piece(c,p){const wh=deco(B.k).wh;
   if(p.id[0]==='w'){drawWheel(c,wh,0,0,150,0);return;}if(p.id==='eng'){c.translate(0,75);DECO.engine(c);return;}
-  c.translate(-585.5-p.cx,-540-p.cy);c.beginPath();c.rect(p.x0,0,p.x1-p.x0,864);c.clip();c.drawImage(SKIN[B.k],0,0,1152,864);}
+  c.translate(-585.5-p.cx,-540-p.cy);c.beginPath();c.rect(p.x0,0,p.x1-p.x0,864);c.clip();c.drawImage(IMG['truck_'+B.k],0,0,1152,864);}
 let ghost=null;
 function drawBuild(dt){
   drawGarage();const l=bLay();B.t+=dt;B.idle+=dt;
@@ -421,19 +405,22 @@ function buildUp(){const p=B.drag;if(!p)return;B.drag=null;B.idle=0;const l=bLay
   p.on=true;KG.sfx.merge();const tx=l.x+p.cx*l.s,ty=l.y+p.cy*l.s;for(let i=0;i<9;i++){const a=i/9*TAU;B.sp.push({x:tx,y:ty,vx:Math.cos(a)*130,vy:Math.sin(a)*130,l:.6});}
   if(B.ps.every(q=>q.on)){B.done=B.t;KG.sfx.win();engine.rev();}}
 
-let DK={tab:'paint',col:COLORS[5],down:null,dirty:false,hop:0,rub:0};
+let DK={tab:'car',hop:0};
 function dLay(){const land=flip()&&H<=520,wide=flip()&&!land;return land?{s:Math.min(W*.48/985,(H-90)/800),x:W*.27,y:H*.56}:{s:Math.min(W*(wide?.6:.92)/985,H*.42/760),x:W/2,y:H*.40};}
-function openDeco(){show('deco');tab('paint');}
-function tab(n){DK.tab=n;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));$('decoSay').textContent=n==='paint'?'문질러서 색칠해요!':'골라서 달아요!';
+function openDeco(){show('deco');$('coinD').textContent=S.coins;$('decoGo').textContent=S.built.includes(S.cur)?'다 됐어!':'조립하기';tab('car');}
+function tab(n){DK.tab=n;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));$('decoSay').textContent=n==='car'?'어떤 차를 탈까요?':'골라서 달아요!';
   const o=$('opts');o.innerHTML='';const look=deco(S.cur);
   const add=(on,draw,fn,lab,sq)=>{const b=document.createElement('button');b.className='opt'+(sq?' sq':'')+(on?' on':'');b.setAttribute('aria-label',lab);const c=mk(116,116);draw(c.getContext('2d'));b.appendChild(c);b.onclick=()=>{fn();[...o.children].forEach(q=>q.classList.toggle('on',q===b));KG.sfx.tap();};o.appendChild(b);return b;};
-  if(n==='paint'){COLORS.forEach((c,i)=>add(DK.col===c,g=>{g.fillStyle=c;g.fillRect(0,0,116,116);},()=>DK.col=c,'색 '+(i+1)));
-    add(false,g=>{g.font='66px "Apple Color Emoji","Noto Color Emoji",sans-serif';g.textAlign='center';g.fillText('🧽',58,82);},()=>{const p=paintOf(S.cur);p.getContext('2d').clearRect(0,0,432,324);reskin(S.cur);ls.del('monstertruck-paint-'+S.cur);KG.sfx.whoosh();setTimeout(()=>tab('paint'),160);},'깨끗이 지우기');}
+  if(n==='car')TRUCKS.forEach(t=>{const own=S.own.includes(t.k),b=add(S.cur===t.k,g=>{},()=>chooseCar(t),t.name+(own?'':' 코인 '+t.cost),true),c=b.firstChild;b.classList.add('car');c.width=216;c.height=156;const g=c.getContext('2d');g.globalAlpha=own?1:.35;still(g,t.k,108,86,.19,{drv:own?0:-1});g.globalAlpha=1;
+    if(!own){const s=document.createElement('span');s.className='price';s.textContent=t.cost;b.appendChild(s);}});
   if(n==='wheel')for(let i=0;i<WHEELS;i++)add(look.wh===i,g=>g.drawImage(wheelC[i],4,4,108,108),()=>{look.wh=i;DK.hop=1;save();},'바퀴 '+(i+1));
   const list=n==='roof'?ROOF:n==='tail'?TAIL:[];list.forEach((q,i)=>add(look[n]===i,g=>{if(!i){g.translate(58,92);g.scale(.72,.72);DECO.none(g);}else{const a=AT[q];sp(g,q,58,58,Math.min(96,92*a[3]/a[2]),.5,.5);}},()=>{look[n]=i;DK.hop=1;save();},'장식 '+(i+1),true));}
-function rub(x,y,first){const l=dLay(),px=((x-l.x)/l.s+585.5)*.375,py=((y-l.y)/l.s+540)*.375,g=paintOf(S.cur).getContext('2d'),q=DK.down;
-  if(DK.tab!=='paint')return;g.strokeStyle=DK.col;g.lineWidth=Math.max(34,30/l.s*.375);g.lineCap='round';g.beginPath();g.moveTo(first?px:q.x,first?py:q.y);g.lineTo(px+.01,py);g.stroke();DK.down={x:px,y:py};DK.dirty=DK.ch=true;const n=performance.now();if(n-DK.rub>130){DK.rub=n;KG.sfx.step((n/130|0)%8);}}
-function drawDeco(dt){drawGarage();if(DK.ch){DK.ch=false;reskin(S.cur);}DK.hop=Math.max(0,DK.hop-dt*2);const l=dLay();shadow(l);still(X,S.cur,l.x,l.y-Math.sin(DK.hop*Math.PI)*18,l.s,{});}
+function chooseCar(t){
+  if(!S.own.includes(t.k)&&!buy(t.k))return setTimeout(()=>{if(scr==='deco')tab('car');},0);
+  S.cur=t.k;DK.hop=1;save();$('coinD').textContent=S.coins;$('decoGo').textContent=S.built.includes(t.k)?'다 됐어!':'조립하기';setTimeout(()=>{if(scr==='deco'&&DK.tab==='car')tab('car');},0);}
+function buy(k){const c=tdef(k).cost;if(S.coins<c){KG.sfx.minus();document.querySelectorAll('.pill.coin').forEach(e=>e.animate([{transform:'scale(1)'},{transform:'scale(1.3)'},{transform:'scale(1)'}],400));return false;}
+  S.coins-=c;S.own.push(k);S.cur=k;save();KG.sfx.win();return true;}
+function drawDeco(dt){drawGarage();DK.hop=Math.max(0,DK.hop-dt*2);const l=dLay();shadow(l);still(X,S.cur,l.x,l.y-Math.sin(DK.hop*Math.PI)*18,l.s,{});}
 const shadow=l=>{X.beginPath();X.ellipse(l.x,l.y+268*l.s,470*l.s,30*l.s,0,0,TAU);X.fillStyle='rgba(60,30,20,.22)';X.fill();};
 
 // ---------- 첫 화면 ----------
@@ -441,7 +428,7 @@ let sel=S.cur,mt=0;
 function drawMenu(dt){mt+=dt;const land=flip()&&H<=520,pl=((S.lv-1)/3|0)%PLACES.length,line=land?H*.72:H*.66,P=PLACES[pl];
   drawBgTiles(pl,mt*60,W,line+18,0,H);
   X.fillStyle=P.road;X.fillRect(0,line-26,W,60);X.fillStyle=P.dirt;X.fillRect(0,line+30,W,H);X.fillStyle=P.top;X.fillRect(0,line+30,W,22);X.fillStyle=P.hi;X.fillRect(0,line+30,W,8);X.fillRect(0,line-26,W,6);X.fillStyle=INK;X.fillRect(0,line+28,W,3);X.fillRect(0,line-29,W,3);
-  const s=land?Math.min((W-220)/985,H*.52/740):Math.min((W>H?W*.5:W*.80)/985,H*.36/740),own=S.own.includes(sel),l={x:W/2,y:line+14-268*s,s};shadow(l);
+  const s=land?Math.min((W-220)/985,H*.46/740):Math.min((W>H?W*.44:W*.70)/985,H*.32/740),own=S.own.includes(sel),l={x:W/2,y:line+14-268*s,s};shadow(l);
   still(X,sel,l.x,l.y,s,{rot:own?mt*3:0,dy:own?Math.sin(mt*13)*5:0,ang:own?Math.sin(mt*2.3)*.02:0});
   if(!own){const y=l.y-60*s;X.beginPath();X.roundRect(W/2-74,y-30,148,60,30);X.fillStyle='#fff';X.fill();ink(X,4);X.save();X.translate(W/2-36,y);sp(X,'coin',0,0,42,.5,.5);X.restore();X.fillStyle=INK;X.font='30px "Black Han Sans",sans-serif';X.textAlign='left';X.textBaseline='middle';X.fillText(tdef(sel).cost,W/2-10,y+2);X.textBaseline='alphabetic';}}
 function menuUI(){$('coinM').textContent=S.coins;$('lvText').textContent=PLACES[((S.lv-1)/3|0)%PLACES.length].n+' '+S.lv;$('lvPrev').disabled=S.lv<=1;$('lvNext').disabled=S.lv>=S.max;
@@ -450,13 +437,13 @@ function pick(d){const i=TRUCKS.findIndex(t=>t.k===sel);sel=TRUCKS[(i+d+TRUCKS.l
 
 // ---------- 화면 전환·입력 ----------
 let scr='menu';
-function show(n){if(scr==='deco'&&DK.dirty){savePaint(S.cur);DK.dirty=false;}scr=n;for(const k of ['menu','build','deco','race'])$(k).hidden=k!==n;$('result').hidden=true;if(n!=='race'){R=null;engine.set(0);}if(n==='menu'){sel=S.cur;menuUI();}DK.down=null;}
+function show(n){scr=n;for(const k of ['menu','build','deco','race'])$(k).hidden=k!==n;$('result').hidden=true;if(n!=='race'){R=null;engine.set(0);}if(n==='menu'){sel=S.cur;menuUI();}}
 $('prevT').onclick=()=>pick(-1);$('nextT').onclick=()=>pick(1);
 $('lvPrev').onclick=()=>{S.lv--;save();KG.sfx.tap();menuUI();};$('lvNext').onclick=()=>{S.lv++;save();KG.sfx.tap();menuUI();};
-$('goBtn').onclick=()=>{engine.init();if(!S.own.includes(sel)){const c=tdef(sel).cost;if(S.coins<c){KG.sfx.minus();$('coinM').animate([{transform:'scale(1)'},{transform:'scale(1.3)'},{transform:'scale(1)'}],400);return;}S.coins-=c;S.own.push(sel);S.cur=sel;save();KG.sfx.win();menuUI();return;}
+$('goBtn').onclick=()=>{engine.init();if(!S.own.includes(sel)){if(buy(sel))menuUI();return;}
   S.built.includes(S.cur)?startRace(S.lv):startBuild();};
-$('decoBtn').onclick=()=>{engine.init();KG.sfx.tap();S.built.includes(S.cur)?openDeco():startBuild();};
-$('decoGo').onclick=()=>{engine.init();startRace(S.lv);};$('rebuild').onclick=()=>{if(DK.dirty){savePaint(S.cur);DK.dirty=false;}startBuild();};
+$('decoBtn').onclick=()=>{engine.init();KG.sfx.tap();openDeco();};
+$('decoGo').onclick=()=>{engine.init();S.built.includes(S.cur)?startRace(S.lv):startBuild();};$('rebuild').onclick=()=>startBuild();
 for(const id of ['buildHome','decoHome','raceHome','resHome'])$(id).onclick=()=>{KG.sfx.tap();show('menu');};
 $('resAgain').onclick=()=>{const l=R.L.lv;startRace(l);};$('resNext').onclick=()=>startRace(S.lv);
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{KG.sfx.tap();tab(b.dataset.tab);});
@@ -468,9 +455,9 @@ for(const [id,k] of [['gas','gas'],['back','back']]){const b=$(id),set=v=>{if(R&
 addEventListener('keydown',e=>{if(R){if(e.key==='ArrowRight')R.gas=true;if(e.key==='ArrowLeft')R.back=true;}});addEventListener('keyup',e=>{if(R){if(e.key==='ArrowRight')R.gas=false;if(e.key==='ArrowLeft')R.back=false;}});
 addEventListener('blur',()=>{if(R)R.gas=R.back=false;});
 let pid=null;
-cv.addEventListener('pointerdown',e=>{if(pid!==null)return;pid=e.pointerId;try{cv.setPointerCapture(pid);}catch(q){}if(scr==='build')buildDown(e.clientX,e.clientY);if(scr==='deco')rub(e.clientX,e.clientY,true);});
-cv.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;if(scr==='build')buildMove(e.clientX,e.clientY);if(scr==='deco'&&DK.down)rub(e.clientX,e.clientY,false);});
-for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,e=>{if(e.pointerId!==pid)return;pid=null;if(scr==='build')buildUp();if(scr==='deco'){DK.down=null;if(DK.dirty){savePaint(S.cur);DK.dirty=false;}}});
+cv.addEventListener('pointerdown',e=>{if(pid!==null)return;pid=e.pointerId;try{cv.setPointerCapture(pid);}catch(q){}if(scr==='build')buildDown(e.clientX,e.clientY);});
+cv.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;if(scr==='build')buildMove(e.clientX,e.clientY);});
+for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,e=>{if(e.pointerId!==pid)return;pid=null;if(scr==='build')buildUp();});
 
 // ---------- 엔진 소리 ----------
 const engine={ac:null,init(){if(this.ac||!window.AudioContext)return;try{const a=this.ac=new AudioContext(),o=a.createOscillator(),o2=a.createOscillator(),f=a.createBiquadFilter(),g=this.g=a.createGain();o.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=260;g.gain.value=0;o.connect(f);o2.connect(f);f.connect(g).connect(a.destination);o.start();o2.start();this.o=o;this.o2=o2;}catch(e){this.ac=null;}},
@@ -488,7 +475,7 @@ function tick(dt){
   else if(scr==='build')drawBuild(dt);else if(scr==='deco')drawDeco(dt);else drawMenu(dt);}
 let auto=true;
 function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(auto&&!document.hidden)tick(dt);requestAnimationFrame(frame);}
-Promise.all(['wheels','items',...PLACES.map(p=>'bg_'+p.k),...TRUCKS.map(t=>'truck_'+t.k)].map(load)).then(async()=>{prepWheels();await Promise.all(TRUCKS.map(t=>{reskin(t.k);return loadPaint(t.k);}));menuUI();requestAnimationFrame(frame);window.__ready=true;});
+Promise.all(['wheels','items',...PLACES.map(p=>'bg_'+p.k),...TRUCKS.map(t=>'truck_'+t.k)].map(load)).then(async()=>{prepWheels();TRUCKS.forEach(t=>ls.del('monstertruck-paint-'+t.k));menuUI();requestAnimationFrame(frame);window.__ready=true;});
 window.__dbg={S,get R(){return R;},get B(){return B;},startRace,startBuild,openDeco,show,tab,makeLevel,bLay,still,X,sim(n){for(let i=0;i<n&&R;i++)stepRace(1/120);},stop(){auto=false;},draw(dt){tick(dt||0);},sp,TRUCKS};
 })();
 </script>
