@@ -62,6 +62,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #track i{position:absolute;top:50%;font-style:normal;font-family:var(--emoji);font-size:22px;line-height:1;transform:translate(-50%,-55%)}
 #track canvas{width:30px;height:30px;display:block}
 #track i.me{z-index:2}#track i.me canvas{width:42px;height:42px}
+#rank{position:absolute;left:calc(var(--l) + 14px);top:calc(var(--t) + 66px);font-family:var(--display);font-size:52px;line-height:1;color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;pointer-events:none;transform-origin:left center}
+#rank[data-n="1"]{color:#ffd12e;font-size:64px}#rank[data-n="2"]{color:#e3ebf5}#rank[data-n="3"]{color:#ffb877}
+#rank.up{animation:rup .55s}@keyframes rup{0%{transform:scale(1)}40%{transform:scale(1.55) rotate(-6deg)}100%{transform:scale(1)}}
+#rank.down{animation:rdn .4s}@keyframes rdn{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#turbo{position:absolute;right:calc(var(--r) + 10px);top:calc(var(--t) + 70px);display:flex;gap:3px;align-items:center;background:#fff;border-radius:16px;padding:6px 9px 6px 6px;box-shadow:0 4px 0 rgba(74,36,24,.2);pointer-events:none}
+#turbo::before{content:"⚡";font-family:var(--emoji);font-size:17px;line-height:1}
+#turbo i{width:9px;height:16px;border-radius:4px;background:#eadfd2}#turbo i.on{background:#ff8a2a}
 #count{position:absolute;left:0;right:0;top:22%;text-align:center;font-family:var(--display);font-size:110px;color:#ffd12e;-webkit-text-stroke:14px var(--ink);paint-order:stroke fill;pointer-events:none}
 #count.pop{animation:pop .5s}@keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
 .say{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--t) + 66px);font-family:var(--display);font-size:26px;white-space:nowrap;pointer-events:none}
@@ -79,7 +86,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .card{background:#fff;border-radius:32px;padding:18px 22px 22px;width:100%;max-width:390px;text-align:center;box-shadow:0 10px 0 rgba(74,36,24,.25);max-height:100%;overflow:auto}
 .card h2{margin:0;font-family:var(--display);font-weight:400;font-size:46px;color:var(--red)}
 .card p{font-size:21px;margin:8px 0;line-height:1.35}
-#resArt{width:260px;height:180px;display:block;margin:4px auto}
+#resArt{width:300px;max-width:100%;height:205px;display:block;margin:4px auto}
 #help p{text-align:left}
 @media (orientation:landscape) and (max-height:520px){
   #menu .logo{top:calc(var(--t) + 8px);font-size:38px}
@@ -91,7 +98,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   #deco .bottom{left:auto;right:0;top:0;width:min(46%,390px);justify-content:center;padding-left:0}
   #deco .say,#deco .sp{display:none}#build .say{left:calc(var(--l) + 72px);transform:none}
   .opt{width:48px;height:48px}
-  #resArt{width:190px;height:120px}.card h2{font-size:36px}.card p{margin:4px 0}
+  #resArt{width:260px;height:145px}.card h2{font-size:36px}.card p{margin:4px 0}
   #count{top:12%}
   .pedal{bottom:calc(var(--b) + 12px)}#gas{width:112px;height:112px}#back{width:84px;height:84px}
 }
@@ -127,6 +134,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
 <div class="screen" id="race" hidden>
   <div class="bar"><button class="round" id="raceHome" aria-label="처음 화면">🏠</button><div id="track"></div><div class="pill coin" id="coinR">0</div></div>
+  <div id="rank" data-n="4">4등</div>
+  <div id="turbo" aria-label="터보"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div id="count"></div>
   <button class="pedal" id="back" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M12 4v16L3 12zM21 4v16l-9-8z"/></svg></button>
   <button class="pedal" id="gas" aria-label="앞으로"><svg viewBox="0 0 24 24"><path d="M3 4v16l9-8zM12 4v16l9-8z"/></svg></button>
@@ -139,7 +148,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
 <div class="dim" id="help" hidden><div class="card">
   <h2>이렇게 놀아요</h2>
-  <p>🔧 조각을 끌어 트럭을 조립해요.</p><p>🚙 자동차를 고르고 바퀴와 장식을 달아요.</p><p>🏁 오른쪽 버튼을 꾹 누르면 달려요.</p><p>⚡ 번개를 밟으면 슝! 빨라져요.</p><p>🎈 빠져도 풍선이 구해 줘요.</p>
+  <p>🔧 조각을 끌어 트럭을 조립해요.</p><p>🚙 자동차를 고르고 바퀴와 장식을 달아요.</p><p>🏁 오른쪽 버튼을 꾹 누르면 달려요.</p><p>⚡ 코인 10개를 모으거나 번개를 밟으면 터보!</p><p>🎈 빠져도 풍선이 구해 줘요.</p>
   <button id="helpOk">알겠어!</button>
 </div></div>
 
@@ -253,6 +262,7 @@ function makeLevel(lv){
 function gy(L,p){const f=clamp(p/DP,0,L.G.length-2),i=f|0;return L.G[i]+(L.G[i+1]-L.G[i])*(f-i);}
 
 // ---------- 경주 ----------
+const PACE=[0,247,236,224];// 친구 셋의 기본 속도 (나는 VMAX)
 const TS=.33,WR=49.5,AX=[-93,93],AY=40,VMAX=268;
 let R=null;
 function newTruck(L,p,k,look,drv,lane,me){const w=AX.map(a=>({y:gy(L,p+a)-WR,v:0,off:0,air:false}));return{k,look,drv,lane,me,p,v:0,w,by:w[0].y-AY,bv:0,ang:0,rot:0,boost:0,res:null,done:0,wob:Math.random()*9};}
@@ -260,8 +270,8 @@ function face(c,i){const g=c.getContext('2d');sp(g,DRV[i],48,48,DRV[i]==='rabbit
 function startRace(lv){
   const L=makeLevel(lv),r=rng(lv*31+S.max),others=TRUCKS.map(t=>t.k).filter(k=>k!==S.cur);
   const list=[newTruck(L,320,S.cur,deco(S.cur),0,0,true)];
-  [[1,500],[2,140],[3,680]].forEach(([d,p],i)=>list.push(newTruck(L,p,others[i%others.length],{wh:(r()*WHEELS)|0,roof:r()<.5?0:1+(r()*5|0),tail:r()<.5?0:1+(r()*3|0)},d,d,false)));
-  R={L,list,me:list[0],t:0,cd:3.6,gas:false,back:false,got:0,puffs:[],conf:[],cam:320,cy:0,end:0,shake:0,rank:0,fin:0};
+  [[1,560],[2,800],[3,1040]].forEach(([d,p],i)=>list.push(newTruck(L,p,others[i%others.length],{wh:(r()*WHEELS)|0,roof:r()<.5?0:1+(r()*5|0),tail:r()<.5?0:1+(r()*3|0)},d,d,false)));
+  R={L,list,me:list[0],t:0,cd:3.6,gas:false,back:false,got:0,puffs:[],conf:[],cam:320,cy:0,end:0,shake:0,rank:0,fin:0,place:4,tb:0};list.forEach((t,i)=>{t.ahead=i>0;t.nb=5+i*2+r()*5;});setRank(4,false);setTurbo(0);
   $('coinR').textContent='0';$('count').textContent='';lastN=0;
   $('track').innerHTML=list.map((t,i)=>`<i class="${i?'':'me'}"><canvas width="96" height="96"></canvas></i>`).join('');R.dots=[...$('track').children];R.dots.forEach((d,i)=>face(d.firstChild,list[i].drv));
   show('race');}
@@ -269,7 +279,10 @@ const puff=(p,y,vx,vy,l,r,c)=>{if(R.puffs.length<70)R.puffs.push({p,y,vx,vy,l,m:
 function stepTruck(t,dt){
   const L=R.L,go=R.cd<=0;let tv=0,acc=300;
   if(t.me&&!t.done){if(R.gas)tv=VMAX;else if(R.back){tv=-130;acc=380;}else acc=190;}
-  else if(!t.done){const q=clamp(R.me.p/R.L.len,0,1),d=t.p-R.me.p-[0,190,-260,420][t.lane]*(1-q*q)+Math.max(0,130-R.L.lv*9)*q-70*Math.sin(R.t*.5+t.wob);tv=246+Math.min(R.L.lv,10)*1.6-d*.3;tv=R.me.done?250:clamp(tv,70,300);acc=260;}
+  else if(!t.done){const d=t.p-R.me.p,lv=Math.min(R.L.lv,15);tv=PACE[t.lane]+lv*3+12*Math.sin(R.t*.6+t.wob);
+    // 나와 너무 멀어지면 살짝 기다리거나 따라온다. 그 안에서는 각자 속도로 달린다
+    if(d>300)tv-=Math.min(180,(d-300)*.45);if(d<-380)tv+=Math.min(60,(-d-380)*.2);if(R.me.done)tv=270;
+    if(R.t>t.nb&&d<250){t.nb=R.t+8+Math.random()*6;t.boost=.9;}acc=260;}
   else acc=200;
   if(!go)tv=0;
   if(t.boost>0){t.boost-=dt;if(!t.done){tv=430;acc=900;}if(Math.random()<.3)puff(t.p-190,t.by+4+t.lane*-12,-120,-10,.35,12,'star');}
@@ -288,10 +301,11 @@ function stepTruck(t,dt){
   if(!t.done&&t.p>=L.len){t.done=++R.fin;if(t.me)finish(t.done);}
 }
 function stepRace(dt){
-  R.t+=dt;if(R.cd>0){R.cd-=dt;const n=Math.ceil(R.cd-.6),el=$('count');if(R.cd>.6){if(lastN!==n){lastN=n;pop(String(n));KG.sfx.tap();}}else if(lastN!==-1){lastN=-1;R.cd=0;pop('출발!');KG.sfx.start();setTimeout(()=>{if(lastN===-1)el.textContent='';},900);}}
+  R.t+=dt;if(R.cd>0){R.cd-=dt;const n=Math.ceil(R.cd-.6);if(R.cd>.6){if(lastN!==n){lastN=n;pop(String(n));KG.sfx.tap();}}else if(lastN!==-1){lastN=-1;R.cd=0;pop('출발!');KG.sfx.start();clearPop(900);}}
   for(const t of R.list)stepTruck(t,dt);
   const L=R.L,m=R.me;
-  for(const c of L.coins)if(!c.g&&Math.abs(c.p-m.p)<125&&Math.abs(c.y-m.by)<98){c.g=R.t||.001;R.got++;$('coinR').textContent=R.got;KG.sfx.coin();}
+  for(const c of L.coins)if(!c.g&&Math.abs(c.p-m.p)<125&&Math.abs(c.y-m.by)<98){c.g=R.t||.001;R.got++;$('coinR').textContent=R.got;KG.sfx.coin();if(!m.done){setTurbo(R.tb+1);if(R.tb>=10){setTurbo(0);m.boost=1.6;pop('터보!');clearPop(800);KG.sfx.whoosh();KG.sfx.merge();}}}
+  if(!m.done&&R.cd<=0){for(const t of R.list)if(!t.me){const d=t.p-m.p;if(t.done)t.ahead=true;else if(t.ahead?d<-45:d>45)t.ahead=!t.ahead;}const n=1+R.list.filter(t=>t.ahead&&!t.me).length;if(n!==R.place)setRank(n,true);}
   for(const q of L.props){if(q.f){q.vy+=700*dt;q.p+=q.vx*dt;q.y+=q.vy*dt;q.rot+=q.vr*dt;q.life-=dt;continue;}
     for(const t of R.list)if(Math.abs(t.p+110-q.p)<75&&Math.abs(q.y-t.w[1].y-WR)<110&&Math.abs(t.v)>20){q.f=1;q.life=1.6;q.vx=t.v*(1.1+Math.random()*.7);q.vy=-260-Math.random()*170;q.vr=5+Math.random()*7;if(t.me){KG.sfx.pop(q.p%9);puff(q.p,q.y-26,0,-10,.28,46,'burst');}break;}}
   for(const q of R.puffs){q.p+=q.vx*dt;q.y+=q.vy*dt;q.l-=dt;}R.puffs=R.puffs.filter(q=>q.l>0);
@@ -301,16 +315,27 @@ function stepRace(dt){
   R.dots.forEach((d,i)=>d.style.left=(clamp(R.list[i].p/L.len,0,1)*100).toFixed(1)+'%');
   if(R.end&&R.t>R.end){R.end=0;result();}
 }
-let lastN=0;
+let lastN=0,popT=0;
+const clearPop=ms=>{clearTimeout(popT);popT=setTimeout(()=>{$('count').textContent='';},ms);};
+function setRank(n,fx){const up=n<R.place,e=$('rank');R.place=n;e.textContent=n+'등';e.dataset.n=n;if(!fx)return;e.classList.remove('up','down');void e.offsetWidth;e.classList.add(up?'up':'down');
+  if(up){KG.sfx.star();if(R.me.boost<=0||n===1){pop(n===1?'1등!':'추월!');clearPop(800);}for(let i=0;i<5;i++)puff(R.me.p-60+i*40,R.me.by-70,(i-2)*60,-70,.6,12,'star');}}
+function setTurbo(n){R.tb=n;[...$('turbo').children].forEach((d,i)=>d.classList.toggle('on',i<n));}
 const pop=s=>{const e=$('count');e.textContent=s;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');};
 function finish(rank){R.rank=rank;R.end=R.t+2.2;KG.sfx.win();R.gas=R.back=false;document.querySelectorAll('.pedal').forEach(b=>b.classList.remove('on'));
-  pop('도착!');for(let i=0;i<90;i++)R.conf.push({x:W*Math.random(),y:-20-Math.random()*H*.6,vx:(Math.random()-.5)*60,vy:60+Math.random()*90,a:Math.random()*6,va:(Math.random()-.5)*9,c:COLORS[i%8]});}
+  clearTimeout(popT);setRank(rank,false);pop(rank+'등!');for(let i=0;i<90;i++)R.conf.push({x:W*Math.random(),y:-20-Math.random()*H*.6,vx:(Math.random()-.5)*60,vy:60+Math.random()*90,a:Math.random()*6,va:(Math.random()-.5)*9,c:COLORS[i%8]});}
 function result(){
   const bonus=[30,20,15,10][R.rank-1],lv=R.L.lv;S.coins+=R.got+bonus;const isNew=lv===S.max;if(isNew)S.max++;S.lv=Math.min(S.max,lv+1);save();
-  $('resTitle').textContent=R.rank===1?'1등!':R.rank+'등 도착!';$('resText').textContent=(R.rank===1?'최고예요! ':'잘 달렸어요! ')+'코인 +'+(R.got+bonus);
+  $('resTitle').textContent=R.rank+'등!';$('resText').textContent=['최고예요! ','멋져요! ','잘했어요! ','끝까지 달렸어요! '][R.rank-1]+'코인 +'+(R.got+bonus);
+  R.order=[...R.list].sort((a,b)=>(a.done||9)-(b.done||9)||b.p-a.p);
   $('count').textContent='';$('result').hidden=false;}
 
 const PH={cone:56,crate:52,hay:62,tires:60,snowman:78,snowballs:58,pot:56,barrel:58,weed:52,hydrant:62,trash:62,mailbox:66};
+// 시상대: 가운데 1등, 왼쪽 2등, 오른쪽 3등, 맨 옆 4등
+function podium(g,w,h){const bw=w*.25,f=h-4,cx=[.40,.15,.65,.89],ph=[h*.34,h*.22,h*.14,0],col=['#ffd12e','#d3dbe6','#eda968'];
+  R.order.forEach((t,i)=>{const x=w*cx[i],top=f-ph[i];if(i<3){g.beginPath();g.roundRect(x-bw/2,top,bw,ph[i]+4,[8,8,0,0]);g.fillStyle=col[i];g.fill();ink(g,3);if(ph[i]>20){g.fillStyle=INK;g.font=Math.min(26,ph[i]*.62)+'px "Black Han Sans",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(i+1,x,top+ph[i]*.54);}}
+    const n=DRV[t.drv],ch=h*(i===3?.36:.43)*AT[n][3]/380,j=i<3?Math.abs(Math.sin(R.t*(5-i*.6)+i))*(12-i*3):0;sp(g,n,x,top+1-j,ch,.46);
+    if(i===0)sp(g,'crown',x-ch*.04,top-j-ch*(n==='rabbit'?.72:.88),h*.12);
+    if(t.me){const y=Math.max(12,top-j-ch-(i===0?h*.04:6));g.beginPath();g.moveTo(x+bw*.42-8,y+2);g.lineTo(x+bw*.42+8,y+2);g.lineTo(x+bw*.42,y+15);g.closePath();g.fillStyle='#f0452f';g.fill();ink(g,3);}});}
 function drawTruck(t){
   X.save();X.translate(0,-t.lane*12);
   for(let i=0;i<2;i++)drawWheel(X,-1,t.p+AX[i]+16,t.w[i].y+t.w[i].off-7,WR,t.rot);
@@ -471,7 +496,7 @@ addEventListener('resize',resize);resize();
 function tick(dt){
   X.setTransform(D,0,0,D,0,0);
   if(scr==='race'&&R){acc+=dt;while(acc>=1/120){acc-=1/120;stepRace(1/120);}engine.set(clamp(Math.abs(R.me.v)/VMAX,0,1.5),$('result').hidden);drawRace();
-    if(!$('result').hidden){const c=$('resArt'),w=c.clientWidth,h=c.clientHeight;if(c.width!==w*D)c.width=w*D,c.height=h*D;const g=c.getContext('2d');g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,w,h);const s=Math.min(w/1050,h/860),j=Math.abs(Math.sin(R.t*4))*(R.rank===1?16:7);still(g,S.cur,w/2,h-280*s-j,s,{ang:Math.sin(R.t*4)*.04});if(R.rank===1)sp(g,'trophy',w*.13,h,h*.42);}}
+    if(!$('result').hidden){const c=$('resArt'),w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*D)||c.height!==Math.round(h*D))c.width=Math.round(w*D),c.height=Math.round(h*D);const g=c.getContext('2d');g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,w,h);podium(g,w,h);}}
   else if(scr==='build')drawBuild(dt);else if(scr==='deco')drawDeco(dt);else drawMenu(dt);}
 let auto=true;
 function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(auto&&!document.hidden)tick(dt);requestAnimationFrame(frame);}
