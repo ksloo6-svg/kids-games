@@ -79,6 +79,9 @@ button.round{width:44px;height:44px;padding:0;border-radius:50%;background:#fff;
 @keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
 .shake{animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.goalpill{display:flex;align-items:center;gap:8px;margin-top:10px;font-family:var(--display);font-size:20px;pointer-events:none}
+.goalpill canvas{width:46px;height:46px}
+.goal{width:44px;height:44px;flex:none}
 .resjelly{width:150px;height:150px}
 </style>
 </head>
@@ -88,7 +91,9 @@ button.round{width:44px;height:44px;padding:0;border-radius:50%;background:#fff;
 
   <div class="top">
     <button class="round" id="helpBtn" aria-label="게임 방법">?</button>
+    <button class="round" id="quitBtn" aria-label="첫 화면으로" hidden>⌂</button>
     <div class="bar" id="bar" hidden><i id="barFill"></i></div>
+    <canvas class="goal" id="goalIcon" width="96" height="96" hidden></canvas>
     <span class="spacer" id="spacer"></span>
     <span class="pill"><i class="coin"></i><span id="coinTxt">0</span></span>
   </div>
@@ -96,6 +101,7 @@ button.round{width:44px;height:44px;padding:0;border-radius:50%;background:#fff;
   <div class="layer" id="menu">
     <h1 class="logo">젤리 <b>런</b></h1>
     <div class="lvlsel"><button class="round" id="lvPrev" aria-label="이전 레벨">◀</button><div class="lvl" id="menuLvl">레벨 1</div><button class="round" id="lvNext" aria-label="다음 레벨">▶</button></div>
+    <div class="goalpill">목표 <canvas id="menuGoal" width="96" height="96"></canvas></div>
     <div class="grow"></div>
     <button class="startbtn" id="startBtn">출발!</button>
     <button class="upbtn" id="upBtn"><span id="upTxt">시작 젤리 8</span><span class="c"><i class="coin"></i><span id="upCost">40</span></span></button>
@@ -105,7 +111,7 @@ button.round{width:44px;height:44px;padding:0;border-radius:50%;background:#fff;
     <div class="card">
       <h2 id="resTitle" class="pop">잘했어요!</h2>
       <canvas class="resjelly" id="resJelly" width="300" height="300"></canvas>
-      <p id="resMsg">벽 3개를 부쉈어요</p>
+      <p id="resMsg">무지개 128 완성!</p>
       <div class="earn"><i class="coin"></i>+<span id="resCoins">0</span></div>
       <div class="btns">
         <button class="ghost" id="homeBtn">처음으로</button>
@@ -119,10 +125,10 @@ button.round{width:44px;height:44px;padding:0;border-radius:50%;background:#fff;
       <h2>게임 방법</h2>
       <div class="rules">
         <div><canvas data-ic="tap" width="120" height="120"></canvas><span>화면을 톡! 치면 젤리가 둘로 쪼개져요. 다시 톡! 치면 하나로 붙어요.</span></div>
-        <div><canvas data-ic="mid" width="120" height="120"></canvas><span>가운데 막대가 오면 쪼개서 양옆으로 피해요.</span></div>
-        <div><canvas data-ic="side" width="120" height="120"></canvas><span>양쪽 막대가 오면 붙여서 가운데로 지나가요.</span></div>
-        <div><canvas data-ic="merge" width="120" height="120"></canvas><span>똑같은 숫자 젤리끼리 만나면 합체! 숫자가 두 배가 돼요.</span></div>
-        <div><canvas data-ic="wall" width="120" height="120"></canvas><span>결승선 뒤 숫자 벽을 쾅쾅 부숴요. 많이 부수면 코인이 많아요.</span></div>
+        <div><canvas data-ic="merge" width="120" height="120"></canvas><span>똑같은 숫자끼리 만나면 합체! 숫자가 두 배가 돼요.</span></div>
+        <div><canvas data-ic="wrong" width="120" height="120"></canvas><span>다른 숫자, 막대, 구덩이에 닿으면 처음부터 다시 해요.</span></div>
+        <div><canvas data-ic="mid" width="120" height="120"></canvas><span>가운데가 막히면 쪼개고, 양쪽이 막히면 붙여요.</span></div>
+        <div><canvas data-ic="goal" width="120" height="120"></canvas><span>무지개 젤리를 만들어 도착하면 성공!</span></div>
       </div>
       <button class="ok" id="helpOk">알겠어요</button>
     </div>
@@ -147,177 +153,136 @@ try{
 function save(){try{localStorage.setItem(K+'level',best);localStorage.setItem(K+'cur',level);localStorage.setItem(K+'coins',coins);localStorage.setItem(K+'start',startE);}catch(e){}}
 
 // ---------- rules ----------
-// The jelly runs toward -z. Merged it rides the middle (x=0); split, the two halves ride x=±SIDE.
-// A jelly line is a chain of number cubes, biggest first; equal numbers merge (2048 style), so the total never changes on split/merge.
+// The jelly runs toward -z and is always ONE number cube of value `val`. A tap splits it into two halves of val/2 riding
+// x=±off (off→SIDE); the next tap joins them again (off→0). Everything on the road is mirrored left/right, so the halves stay equal.
+// The course is a list of rows. Each row needs one shape ('join' or 'split'); the other shape always runs into something, so a
+// wrong move fails right there and a missed merge can never make the rest of the level impossible.
 const SPEED=6.0;          // world units per second (the original is much faster)
-const END_SPEED=9.5;      // speed while smashing the number walls after the finish
 const SIDE=1.6,TRACK=2.75;
-const MID_HALF=0.75;      // half width of a middle bar
-const SIDE_IN=0.85;       // side bars cover |x| from SIDE_IN to TRACK
-const WALLS=10,WALL_GAP=5;
-const VCOL={2:'#ff7aa8',4:'#ff9a4d',8:'#ffcf3d',16:'#7ed957',32:'#3cc9a8',64:'#4db6ff',128:'#7b8cff',256:'#b07bff',512:'#ff4f5e',1024:'#ff8a3d'};
+const MID_HALF=0.75;      // half width of a middle bar or hole
+const SIDE_IN=0.85;       // side bars and holes cover |x| from SIDE_IN to TRACK
+const HOLE_HALF=1.2;      // half length of a hole along the road
+const FIRST_ROW=17;
+const VCOL={2:'#ff7aa8',4:'#ff9a4d',8:'#ffcf3d',16:'#7ed957',32:'#3cc9a8',64:'#4db6ff',128:'#7b8cff',256:'#b07bff',512:'#ff4f5e',1024:'#ff8a3d',
+  2048:'#ff5fa2',4096:'#20b2c8',8192:'#8a63ff',16384:'#e8a200',32768:'#2fa84f',65536:'#d8437a'};
 const colOf=v=>VCOL[v]||'#ffd23d';
 const sizeOf=v=>clamp(.78+Math.log2(Math.max(2,v))*.05,.8,1.22);
-
-function normChain(c){
-  // sort big→small and merge equal neighbours until none are left; returns how many merges happened
-  c.sort((a,b)=>b-a);let n=0,again=true;
-  while(again){again=false;for(let i=0;i<c.length-1;i++){if(c[i]===c[i+1]){c.splice(i,2,c[i]*2);c.sort((a,b)=>b-a);n++;again=true;break;}}}
-  return n;
-}
-const total=c=>c.reduce((a,b)=>a+b,0);
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 
-let course=null,lines=[],split=false,dist=0,state='menu',endT=0,stopT=0,slowT=0,broken=0,earned=0,camSnap=true;
-let nextWall=0,pops=[],texts=[],parts=[];
+let course=null,val=4,split=false,off=0,dist=0,state='menu',endT=0,earned=0,gems=0,camSnap=true,fails=0;
+let wob=0,wobV=0,fallY=0,hop=0,texts=[],parts=[];
 
-function buildCourse(lv){
-  const R=mulberry(lv*9973+17);
-  const len=Math.min(300,110+lv*14);
-  const gap=Math.max(9,15-lv*.5);
-  const pObs=Math.min(.8,.38+lv*.05);
-  const maxE=Math.min(8,2+Math.floor((lv+1)/2));
-  const pickV=()=>2**(1+Math.floor(R()*maxE));
-  const cubes=[],obs=[];
-  let z=-14,mode='merge',sinceObs=0;
-  while(z>-len+8){
-    if(R()<pObs&&(sinceObs>0||lv>=4)){
-      // obstacle: lead-in cubes in the lanes the right move goes through, then the bar
-      const need=R()<.5?'split':'merge';
-      const lanes=need==='split'?[-SIDE,SIDE]:[0];
-      const nc=1+Math.floor(R()*2);
-      for(let i=0;i<nc;i++){const zz=z-i*2.2;if(need==='split'){cubes.push({x:-SIDE,z:zz,v:pickV()});cubes.push({x:SIDE,z:zz,v:pickV()});}else cubes.push({x:0,z:zz,v:pickV()});}
-      const oz=z-nc*2.2-3.5;
-      obs.push({kind:need==='split'?'mid':'side',z:oz});
-      mode=need;z=oz-gap;sinceObs=0;
-    }else{
-      // cube row in the lanes of the current shape so nothing has to change
-      const lanes=mode==='split'?[-SIDE,SIDE]:[0];
-      const nc=2+Math.floor(R()*2);
-      for(let i=0;i<nc;i++)for(const x of lanes)cubes.push({x,z:z-i*2.2,v:pickV()});
-      z-=nc*2.2+gap*.6;sinceObs++;
+function buildCourse(lv,e0){
+  const R=mulberry(lv*9973+17),pick=a=>a[Math.floor(R()*a.length)];
+  const merges=Math.min(9,5+Math.floor((lv-1)/3));      // doublings needed: start value × 2^merges = goal
+  const extra=Math.min(12,3+Math.floor(lv*.8));         // rows that are only something to dodge
+  const gap=Math.max(8,12.5-lv*.35);
+  // which rows double the number; the last row is always a merge in the middle (the one that makes the rainbow cube)
+  const plan=[];for(let i=0;i<merges-1;i++)plan.push(true);for(let i=0;i<extra;i++)plan.push(false);
+  for(let i=plan.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[plan[i],plan[j]]=[plan[j],plan[i]];}
+  plan.push(true);
+  let v=2**e0,z=-FIRST_ROW,need='join',same=0;
+  const goal=v*2**merges,rows=[];
+  plan.forEach((up,i)=>{
+    const last=i===plan.length-1;
+    if(i){const flip=same>=2||R()<.68;if(flip){need=need==='join'?'split':'join';same=0;}else same++;}
+    if(last)need='join';
+    const row={z,need,good:null,bad:null,done:false};
+    if(up)row.good=!last&&lv>=2&&R()<.28?'gate':'cube';
+    const bads=['bar'];if(lv>=2)bads.push('cube','cube');if(lv>=3)bads.push('hole');
+    row.bad=pick(bads);
+    row.v=need==='join'?v:v/2;                          // the matching number for this shape
+    if(row.bad==='cube'){
+      // a wrong number: never the one that would match the other shape, and not a look-alike of the right one early on
+      const other=need==='join'?v/2:v;
+      const c=[v/8,v/4,v/2,v,v*2,v*4].filter(n=>n>=2&&n!==other&&(lv>=8||n!==row.v));
+      row.badV=pick(c);
     }
-  }
-  const finish=-len;
-  const walls=[];for(let i=0;i<WALLS;i++)walls.push({z:finish-8-i*WALL_GAP,v:2**(i+2),hit:false});
-  return {len,cubes,obs,finish,walls};
+    if(!up&&R()<.6)row.good='gem';
+    rows.push(row);
+    if(up)v*=2;
+    z-=gap+R()*2;
+  });
+  return {rows,goal,merges,finish:z+gap-9,len:-(z+gap-9)};
 }
 
-function newLine(x,chain){return {x,tx:x,chain,hist:[{d:dist,x}],w:0,wv:0,meshes:[],dirty:true,hitSet:new Set()};}
 function resetRun(){
-  course=buildCourse(level);
-  dist=0;split=false;broken=0;earned=0;nextWall=0;stopT=0;slowT=0;
-  lines=[newLine(0,[2**startE])];
+  course=buildCourse(level,startE);
+  val=2**startE;dist=0;split=false;off=0;gems=0;fallY=0;hop=0;wob=0;wobV=0;texts=[];
   rebuildWorld();camSnap=true;
 }
+const joined=()=>!split&&off<.12;
+const headZ=()=>-dist;
 function toggle(){
   if(state!=='run')return;
-  hintDone=true;
-  if(!split&&lines.length===2){lines[0].tx=-SIDE;lines[1].tx=SIDE;split=true;KG.sfx.split();return;} // tapped again mid-join
-  if(!split){
-    const L=lines[0];let a,b;
-    if(L.chain.length===1){const h=L.chain[0]/2;a=[h];b=[h];}
-    else{a=[];b=[];L.chain.forEach((v,i)=>(i%2?b:a).push(v));}
-    const l1=newLine(L.x,a),l2=newLine(L.x,b);l1.hist=L.hist.slice();l2.hist=L.hist.slice();
-    l1.tx=-SIDE;l2.tx=SIDE;l1.w=l2.w=.25;
-    disposeLine(L);lines=[l1,l2];split=true;KG.sfx.split();
-  }else{
-    lines.forEach(l=>{l.tx=0;});split=false;KG.sfx.tap();
-  }
+  split=!split;wob=split?.25:.2;
+  split?KG.sfx.split():KG.sfx.tap();
 }
-function joinIfClose(){
-  if(split||lines.length<2)return;
-  if(Math.abs(lines[0].x)<.12&&Math.abs(lines[1].x)<.12){
-    const c=lines[0].chain.concat(lines[1].chain);const n=normChain(c);
-    const L=newLine(0,c);L.hist=lines[0].hist.slice();L.w=.35;
-    lines.forEach(disposeLine);lines=[L];
-    if(n)celebrate(L,c[0]);
-  }
+function double(x,z,word){
+  val*=2;wob=.45;KG.sfx.merge();
+  texts.push({t:word,x:0,y:2.3,z,life:1,col:colOf(val)});
+  (joined()?[0]:[-off,off]).forEach(q=>burst(q,.6,z,colOf(val),8));
+  if(val===course.goal){texts.push({t:'무지개!',x:0,y:3.2,z:z-1,life:1.4,col:'#ff5fa2'});KG.sfx.star();rainbowBurst(z);}
 }
+function rainbowBurst(z){['#ff6b8b','#ffb347','#ffe14d','#5fd36b','#4db6ff','#a77bff'].forEach(c=>burst(rand(-1,1),1,z,c,7,1.8));}
+function crash(row,fall){
+  state='crash';endT=1.25;fails++;wob=.7;row.wob=1;
+  texts.push({t:'앗!',x:0,y:2.4,z:headZ(),life:1.2,col:'#ff4f5e'});
+  if(fall)KG.sfx.gulp(8);else{KG.sfx.bump();(joined()?[0]:[-off,off]).forEach(q=>burst(q,.6,headZ(),colOf(joined()?val:val/2),12));}
+  crashFall=!!fall;
+}
+let crashFall=false;
 
-function celebrate(L,v){
-  L.w=.45;KG.sfx.merge();
-  texts.push({t:'합체!',x:L.x,y:2.1,z:-dist,life:1,col:colOf(v)});
-  burst(L.x,.6,-dist,colOf(v),10);
-}
-function collect(L,cube){
-  cube.taken=true;cube.fly={L,t:0,x:cube.mesh.position.x,y:cube.mesh.position.y,z:cube.mesh.position.z};
-  L.chain.push(cube.v);const n=normChain(L.chain);L.dirty=true;L.w=Math.max(L.w,.3);if(!n)KG.sfx.pop(Math.log2(cube.v));
-  texts.push({t:'+'+cube.v,x:cube.x,y:1.6,z:cube.z,life:.8,col:colOf(cube.v)});
-  if(n)celebrate(L,L.chain[0]);
-}
-function hitBar(L,o){
-  o.wob=1;L.w=.6;slowT=.45;KG.sfx.bump();
-  const min=split?2:4;
-  if(L.chain.length>1){const v=L.chain.pop();burst(L.x,.5,-dist+.6,colOf(v),8);}
-  else if(L.chain[0]>=min*2){L.chain[0]/=2;burst(L.x,.5,-dist+.6,colOf(L.chain[0]),8);}
-  L.dirty=true;
-  texts.push({t:'앗!',x:L.x,y:2,z:-dist,life:.9,col:'#ff4f5e'});
+function checkRow(row){
+  const z=headZ(),s=sizeOf(joined()?val:val/2),h=s/2*.85,dz=Math.abs(row.z-z),mid=row.need==='join';
+  // 1) the right lane: touch the matching cube, gate or gem
+  if(row.good&&!row.done){
+    const cs=row.cs||1,near=mid?off<1.05:off>.55;
+    if(near&&dz<(row.good==='gate'?.3:(s+cs)/2)){
+      row.done=true;
+      if(row.good==='gem'){gems++;KG.sfx.coin();texts.push({t:'+5',x:mid?0:off,y:1.8,z:row.z,life:.8,col:'#19a7d8'});}
+      else{
+        if(row.good==='cube'&&mid&&!split)off=0;        // met the cube while still closing: snap shut and merge
+        double(0,row.z,row.good==='gate'?'×2!':'합체!');
+      }
+    }
+  }
+  // 2) the wrong lane: bar, hole or a number that does not match
+  let hit=false,fall=false;
+  if(row.bad==='bar')hit=dz<.35+h&&(mid?off+h>SIDE_IN:off-h<MID_HALF);
+  else if(row.bad==='hole'){hit=fall=dz<HOLE_HALF&&(mid?off>SIDE_IN:off<MID_HALF);}
+  else{const r=(s+row.bs)/2*.8;hit=dz<r&&(mid?Math.abs(SIDE-off)<r:off<r);}
+  if(hit){crash(row,fall);return;}
+  // 3) safety net: a doubling that slipped past would leave the wrong number for the rest of the level
+  if((row.good==='cube'||row.good==='gate')&&!row.done&&z<row.z-1.2)crash(row,false);
 }
 
 // ---------- update ----------
-let hintDone=false,hintNeed=null;
+let hintRow=null;
+const helpOn=()=>level<=3||fails>=3;                    // the big "톡!" helper: first levels, or after a few fails
 function update(dt){
-  if(state==='run'||state==='smash'){
-    let sp=state==='smash'?END_SPEED:SPEED;
-    if(slowT>0){slowT-=dt;sp*=.55;}
-    if(state==='smash'&&stopT>0)sp=0;
-    dist+=sp*dt;
-    const z=-dist;
-    lines.forEach(L=>{
-      L.x+=(L.tx-L.x)*Math.min(1,dt*9);
-      L.hist.push({d:dist,x:L.x});if(L.hist.length>240)L.hist.shift();
-    });
-    joinIfClose();
-    // number cubes meet every cube of the jelly (head and tail) so nothing slips through it; bars only meet the head
-    for(const L of lines){
-      const h=sizeOf(L.chain[0])/2*.85;
-      const pts=linePts(L);
-      for(const c of course.cubes){
-        if(c.taken||c.z<z-1.5||c.z>z+pts.len+1)continue;
-        for(const q of pts)if(Math.abs(c.z-q.z)<(q.s+c.s)/2&&Math.abs(c.x-q.x)<(q.s+c.s)/2+.1){collect(L,c);break;}
-      }
-      for(const o of course.obs){
-        if(Math.abs(o.z-z)>.5||o.hitBy.has(L))continue;
-        const lo=L.x-h,hi=L.x+h;
-        const hit=o.kind==='mid'?(hi>-MID_HALF&&lo<MID_HALF):(lo<-SIDE_IN||hi>SIDE_IN);
-        if(hit){o.hitBy.add(L);hitBar(L,o);}
-      }
+  if(state==='run'||state==='win')dist+=SPEED*(state==='win'?.7:1)*dt;
+  if(state==='run'){
+    off+=((split?SIDE:0)-off)*Math.min(1,dt*10);if(!split&&off<.12)off=0;
+    for(const row of course.rows){if(state!=='run')break;if(row.z>headZ()+2||row.z<headZ()-2)continue;checkRow(row);}
+    hintRow=null;
+    if(state==='run'&&helpOn()){
+      const r=course.rows.find(r=>r.z<headZ()-.6);
+      if(r&&headZ()-r.z<8&&(r.need==='split')!==split)hintRow=r;
     }
-    // what the next bar needs, for the "톡!" hint
-    hintNeed=null;
-    if(state==='run'){
-      const o=course.obs.find(o=>o.z<z+.5&&o.z>z-9);
-      if(o){const want=o.kind==='mid';if(want!==split)hintNeed=o;}
+    if(state==='run'&&headZ()<=course.finish){
+      state='win';endT=1.7;split=false;off=0;fails=0;KG.sfx.win();
+      texts.push({t:'도착!',x:0,y:3,z:headZ()-2,life:1.4,col:'#ff5fa2'});rainbowBurst(headZ()-1);
     }
-    if(state==='run'&&z<=course.finish){
-      state='smash';
-      if(split){lines.forEach(l=>{l.tx=0;});split=false;}
-      texts.push({t:'결승!',x:0,y:2.4,z:z-2,life:1.2,col:'#ff5fa2'});KG.sfx.star();
-    }
-    if(state==='smash'){
-      if(lines.length===1){
-        const L=lines[0],tot=total(L.chain),w=course.walls[nextWall];
-        if(stopT>0){stopT-=dt;if(stopT<=0){state='end';endT=.9;}}
-        else if(w&&z-sizeOf(L.chain[0])/2<=w.z+.35){
-          if(tot>=w.v){w.hit=true;w.mesh.visible=false;broken++;nextWall++;burst(0,1.2,w.z,colOf(w.v),26,2.2);L.w=.4;
-            texts.push({t:'쾅!',x:0,y:2.6,z:w.z,life:.8,col:colOf(w.v)});KG.sfx.boom();
-            if(nextWall>=WALLS){state='end';endT=1.6;for(let i=0;i<5;i++)burst(rand(-2,2),2,w.z-rand(0,3),Object.values(VCOL)[i*2],14,3);}}
-          else{dist=-(w.z+.35+sizeOf(L.chain[0])/2);stopT=1.0;L.w=.7;w.wob=1;}
-        }
-      }
-    }
+  }else hintRow=null;
+  if(state==='crash'){
+    if(crashFall)fallY-=dt*5;
+    endT-=dt;if(endT<=0){resetRun();state='run';texts.push({t:'다시 출발!',x:0,y:2.4,z:headZ()-2,life:1.3,col:'#ff5fa2'});}
   }
-  if(state==='end'){
-    if(stopT>0)stopT-=dt;
-    endT-=dt;if(endT<=0&&$('resBox').hidden)showResult();
-  }
-  // jelly springs
-  lines.forEach(L=>{L.wv+=(-L.w*160-L.wv*9)*dt;L.w+=L.wv*dt;});
+  if(state==='win'){hop+=dt;endT-=dt;if(endT<=0){state='end';showResult();}}
+  wobV+=(-wob*160-wobV*9)*dt;wob+=wobV*dt;
   texts=texts.filter(t=>(t.life-=dt)>0);
-  if(course){
-    $('barFill').style.width=clamp(dist/course.len*100,0,100)+'%';
-  }
+  if(course)$('barFill').style.width=clamp(dist/course.len*100,0,100)+'%';
 }
 
 // ---------- 3D scene ----------
@@ -351,29 +316,33 @@ function roundBox(s,r,seg){
 const GEO={
   cube:roundBox(1,.2,5),
   part:new THREE.BoxGeometry(.22,.22,.22),
+  gem:new THREE.OctahedronGeometry(.36),
   shadow:new THREE.CircleGeometry(.6,20)};
 const SHADOW=new THREE.MeshBasicMaterial({color:'#7a2e5a',transparent:true,opacity:.16,depthWrite:false});
 
 function shade(hex,k){const c=new THREE.Color(hex);if(k>0)c.lerp(new THREE.Color('#ffffff'),k);else c.lerp(new THREE.Color('#000000'),-k);return '#'+c.getHexString();}
-function faceCanvas(v,big){
+function faceCanvas(v,rainbow){
   const S=128,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');
-  if(v>=2048){const gr=g.createLinearGradient(0,0,S,S);['#ff6b8b','#ffb347','#ffe14d','#5fd36b','#4db6ff','#a77bff'].forEach((h,i)=>gr.addColorStop(i/5,h));g.fillStyle=gr;}
+  if(rainbow){const gr=g.createLinearGradient(0,0,S,S);['#ff6b8b','#ffb347','#ffe14d','#5fd36b','#4db6ff','#a77bff'].forEach((h,i)=>gr.addColorStop(i/5,h));g.fillStyle=gr;}
   else g.fillStyle=colOf(v);
   g.fillRect(0,0,S,S);
   const hl=g.createLinearGradient(0,0,0,S);hl.addColorStop(0,'rgba(255,255,255,.45)');hl.addColorStop(.5,'rgba(255,255,255,0)');hl.addColorStop(1,'rgba(0,0,0,.12)');g.fillStyle=hl;g.fillRect(0,0,S,S);
-  const t=String(v),fs=t.length<=1?78:t.length===2?70:t.length===3?54:42;
+  const t=String(v),fs=t.length<=1?78:t.length===2?70:t.length===3?54:t.length===4?42:34;
   g.font=`${fs}px "Black Han Sans","Do Hyeon",sans-serif`;g.textAlign='center';g.textBaseline='middle';
-  g.lineJoin='round';g.lineWidth=10;g.strokeStyle=shade(v>=2048?'#a77bff':colOf(v),-.45);g.strokeText(t,S/2,S/2+4);
+  g.lineJoin='round';g.lineWidth=10;g.strokeStyle=shade(rainbow?'#a77bff':colOf(v),-.45);g.strokeText(t,S/2,S/2+4);
   g.fillStyle='#fff';g.fillText(t,S/2,S/2+4);
   return c;
 }
 const cubeMats={};
-function cubeMat(v){
-  if(cubeMats[v])return cubeMats[v];
-  const tex=new THREE.CanvasTexture(faceCanvas(v));tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
-  return cubeMats[v]=new THREE.MeshPhongMaterial({map:tex,shininess:90,specular:'#ffffff',emissive:colOf(v),emissiveIntensity:.08});
+function cubeMat(v,rainbow){
+  const k=v+(rainbow?'r':'');if(cubeMats[k])return cubeMats[k];
+  const tex=new THREE.CanvasTexture(faceCanvas(v,rainbow));tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+  return cubeMats[k]=new THREE.MeshPhongMaterial({map:tex,shininess:90,specular:'#ffffff',emissive:rainbow?'#ffffff':colOf(v),emissiveIntensity:.08});
 }
-function refreshCubeMats(){Object.keys(cubeMats).forEach(k=>{cubeMats[k].map.image=faceCanvas(+k);cubeMats[k].map.needsUpdate=true;});}
+function refreshCubeMats(){
+  Object.keys(cubeMats).forEach(k=>{cubeMats[k].map.image=faceCanvas(parseInt(k,10),k.endsWith('r'));cubeMats[k].map.needsUpdate=true;});
+  GATE_MAT.map=labelTex('×2','#1f9d3a');GATE_MAT.needsUpdate=true;
+}
 function makeCube(v,s){const m=new THREE.Mesh(GEO.cube,cubeMat(v));m.scale.setScalar(s);return m;}
 
 // rainbow road texture: seven stripes across the road with a faint cross line for a sense of speed
@@ -407,6 +376,11 @@ function labelTex(txt,col){
 const ROAD=roadTex();
 const BAR_MAT=new THREE.MeshLambertMaterial({map:stripeTex('#ff5f7e','#ffffff')});
 const HINT={mid:new THREE.SpriteMaterial({map:hintTex('mid'),depthWrite:false}),side:new THREE.SpriteMaterial({map:hintTex('side'),depthWrite:false})};
+const GATE_MAT=new THREE.MeshBasicMaterial({map:labelTex('×2','#1f9d3a'),transparent:true,depthWrite:false});
+const GATE_FILL=new THREE.MeshBasicMaterial({color:'#5fe07a',transparent:true,opacity:.45,depthWrite:false});
+const GATE_POST=new THREE.MeshLambertMaterial({color:'#3fbf55'});
+const GEM_MAT=new THREE.MeshPhongMaterial({color:'#35c8ff',emissive:'#1590c8',emissiveIntensity:.35,shininess:120,flatShading:true});
+const HOLE_RIM=new THREE.MeshBasicMaterial({color:'#ffffff'}),HOLE_IN=new THREE.MeshBasicMaterial({color:'#4a2a6b'}),HOLE_DEEP=new THREE.MeshBasicMaterial({color:'#2a1445'});
 const CURB=new THREE.MeshLambertMaterial({color:'#ffffff'});
 
 let world=new THREE.Group();scene.add(world);
@@ -429,7 +403,7 @@ function disposeWorld(){
 }
 function rebuildWorld(){
   disposeWorld();world=new THREE.Group();scene.add(world);
-  const far=course.walls[WALLS-1].z-8,len=20-far;
+  const far=course.finish-40,len=20-far;
   const tex=ROAD.clone();tex.needsUpdate=true;tex.repeat.set(1,len/2.4);
   const road=new THREE.Mesh(new THREE.BoxGeometry(TRACK*2,.4,len),new THREE.MeshLambertMaterial({map:tex}));
   road.userData.ownMat=true;road.position.set(0,-.2,20-len/2);world.add(road);
@@ -440,60 +414,47 @@ function rebuildWorld(){
   const fin=new THREE.Mesh(new THREE.PlaneGeometry(TRACK*2,1),new THREE.MeshBasicMaterial({map:ct}));fin.userData.ownMat=true;
   fin.rotation.x=-Math.PI/2;fin.position.set(0,.01,course.finish);world.add(fin);
   for(const s of [-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,3.2,10),CURB);p.position.set(s*(TRACK+.1),1.6,course.finish);world.add(p);}
-  const banner=new THREE.Mesh(new THREE.PlaneGeometry(TRACK*2+.2,.9),new THREE.MeshBasicMaterial({map:ct,side:THREE.DoubleSide}));banner.userData.ownMat=true;banner.position.set(0,3.1,course.finish);world.add(banner);
-  // number cubes on the road
-  for(const c of course.cubes){c.taken=false;const s=sizeOf(c.v)*.82;c.mesh=makeCube(c.v,s);c.mesh.position.set(c.x,s/2,c.z);c.s=s;c.ph=Math.random()*6;world.add(c.mesh);}
-  // bars + their hint signs
-  for(const o of course.obs){
-    o.hitBy=new Set();o.wob=0;o.g=new THREE.Group();o.g.position.z=o.z;
-    if(o.kind==='mid'){const b=new THREE.Mesh(new THREE.BoxGeometry(MID_HALF*2,1.3,.7),BAR_MAT);b.position.y=.65;o.g.add(b);}
-    else for(const s of [-1,1]){const w=TRACK-SIDE_IN,b=new THREE.Mesh(new THREE.BoxGeometry(w,1.3,.7),BAR_MAT);b.position.set(s*(SIDE_IN+w/2),.65,0);o.g.add(b);}
-    const sp=new THREE.Sprite(HINT[o.kind]);sp.scale.set(1.1,1.1,1);sp.position.set(0,2.3,0);o.g.add(sp);o.sign=sp;
-    world.add(o.g);
+  const banner=new THREE.Mesh(new THREE.PlaneGeometry(TRACK*2+.2,.9),new THREE.MeshBasicMaterial({map:ct,side:THREE.DoubleSide}));banner.userData.ownMat=true;banner.position.set(0,3.1,course.finish);world.add(banner);course.banner=banner;
+  // rows: the right lane (cube / gate / gem) and the wrong lane (bar / hole / wrong number)
+  const flat=(w,l,m,x,y,g)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,l),m);q.rotation.x=-Math.PI/2;q.position.set(x,y,0);g.add(q);return q;};
+  for(const r of course.rows){
+    const mid=r.need==='join',goodX=mid?[0]:[-SIDE,SIDE],badX=mid?[-SIDE,SIDE]:[0];
+    r.g=new THREE.Group();r.g.position.z=r.z;r.wob=0;r.goodM=[];r.badG=new THREE.Group();r.g.add(r.badG);world.add(r.g);
+    if(r.good==='cube'){r.cs=sizeOf(r.v)*.9;for(const x of goodX){const m=makeCube(r.v,r.cs);m.position.set(x,r.cs/2,0);r.g.add(m);r.goodM.push(m);}}
+    else if(r.good==='gem'){r.cs=.7;for(const x of goodX){const m=new THREE.Mesh(GEO.gem,GEM_MAT);m.position.set(x,.7,0);r.g.add(m);r.goodM.push(m);}}
+    else if(r.good==='gate')for(const x of goodX){
+      const g=new THREE.Group(),w=1.5,H=1.9;g.position.x=x;
+      const f=new THREE.Mesh(new THREE.PlaneGeometry(w,H),GATE_FILL);f.position.y=H/2;g.add(f);
+      const l=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.75),GATE_MAT);l.position.set(0,H*.62,.03);g.add(l);
+      for(const q of [-1,1]){const b=new THREE.Mesh(new THREE.BoxGeometry(.1,H,.1),GATE_POST);b.position.set(q*w/2,H/2,0);g.add(b);}
+      const t=new THREE.Mesh(new THREE.BoxGeometry(w+.1,.1,.1),GATE_POST);t.position.y=H;g.add(t);
+      r.g.add(g);r.goodM.push(g);
+    }
+    const w=mid?TRACK-SIDE_IN:MID_HALF*2,xs=mid?[-(SIDE_IN+w/2),SIDE_IN+w/2]:[0];
+    if(r.bad==='bar')for(const x of xs){const b=new THREE.Mesh(new THREE.BoxGeometry(w,1.1,.7),BAR_MAT);b.position.set(x,.55,0);r.badG.add(b);}
+    else if(r.bad==='hole')for(const x of xs){
+      flat(w,HOLE_HALF*2+.3,HOLE_RIM,x,.012,r.badG);flat(w-.14,HOLE_HALF*2+.14,HOLE_IN,x,.018,r.badG);
+      const d=flat(w-.3,HOLE_HALF*2-.5,HOLE_DEEP,x,.024,r.badG);d.position.z=.18;
+    }else{r.bs=sizeOf(r.badV)*.9;for(const x of badX){const m=makeCube(r.badV,r.bs);m.position.set(x,r.bs/2,0);r.badG.add(m);}}
+    // the arrow sign only where there is no number to read
+    if(r.bad!=='cube'&&r.good!=='gate'){const sp=new THREE.Sprite(HINT[mid?'side':'mid']);sp.scale.set(1.1,1.1,1);sp.position.set(0,2.4,0);r.g.add(sp);r.sign=sp;}
   }
-  // number walls after the finish, with a coin multiplier painted on the road in front of each
-  course.walls.forEach((w,i)=>{
-    const m=new THREE.Mesh(new THREE.BoxGeometry(TRACK*2,2.6,.6),[0,1,2,3,4,5].map(f=>f===4?cubeMat(w.v):new THREE.MeshLambertMaterial({color:shade(colOf(w.v),-.1)})));
-    m.material.forEach((mm,f)=>{if(f!==4)mm.userData.own=true;});
-    m.position.set(0,1.3,w.z);w.mesh=m;w.hit=false;w.wob=0;world.add(m);
-    const lab=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.8),new THREE.MeshBasicMaterial({map:labelTex('x'+(i+1),colOf(w.v)),transparent:true,depthWrite:false}));
-    lab.userData.ownMat=true;lab.rotation.x=-Math.PI/2;lab.position.set(0,.02,w.z+2.2);world.add(lab);
-  });
 }
 
-function disposeLine(L){L.meshes.forEach(m=>{jellyG.remove(m);});L.meshes=[];if(L.shadow)jellyG.remove(L.shadow);}
-function syncLine(L){
-  if(L.dirty||L.meshes.length!==L.chain.length){
-    L.meshes.forEach(m=>jellyG.remove(m));
-    L.meshes=L.chain.map(v=>{const m=makeCube(v,1);m.userData.s=sizeOf(v);jellyG.add(m);return m;});
-    if(!L.shadow){L.shadow=new THREE.Mesh(GEO.shadow,SHADOW);L.shadow.rotation.x=-Math.PI/2;}
-    jellyG.add(L.shadow);L.dirty=false;
-  }
-  // head at the front, tail cubes trail behind along the path the head took
-  let back=0;const z0=-dist;
-  L.meshes.forEach((m,i)=>{
-    const s=m.userData.s;
-    if(i>0)back+=(L.meshes[i-1].userData.s+s)/2+.08;
-    const x=i?histX(L,dist-back):L.x;
-    const bob=state==='run'||state==='smash'?Math.abs(Math.sin((dist-back)*1.6))*.12:0;
-    const w=i?L.w*.6:L.w;
-    m.scale.set(s*(1+w*.5),s*(1-w*.6),s*(1+w*.5));
-    m.position.set(x,s*(1-w*.6)/2+bob,z0+back);
-    m.rotation.y=(L.tx-L.x)*.25;
+// the jelly itself: two meshes, both shown only while split (or still closing)
+const halves=[0,1].map(()=>{const m=new THREE.Mesh(GEO.cube,cubeMat(4)),sh=new THREE.Mesh(GEO.shadow,SHADOW);sh.rotation.x=-Math.PI/2;jellyG.add(m,sh);return {m,sh};});
+function syncJelly(){
+  const one=joined(),v=one?val:val/2,s=sizeOf(v)*(state==='win'||state==='end'?1.35:1),z=headZ();
+  const run=state==='run',bob=run?Math.abs(Math.sin(dist*1.6))*.12:state==='win'?Math.abs(Math.sin(hop*7))*.9:0;
+  halves.forEach(({m,sh},i)=>{
+    m.visible=sh.visible=i===0||!one;if(!m.visible)return;
+    const x=one?0:(i?off:-off);
+    m.material=cubeMat(v,one&&val===course.goal);
+    m.scale.set(s*(1+wob*.5),s*(1-wob*.6),s*(1+wob*.5));
+    m.position.set(x,s*(1-wob*.6)/2+bob+fallY,z);
+    m.rotation.y=state==='win'?hop*4:0;
+    sh.visible=fallY===0;sh.scale.setScalar(s);sh.position.set(x,.03,z);
   });
-  const hs=L.meshes[0]?L.meshes[0].userData.s:1;
-  L.shadow.scale.setScalar(hs);L.shadow.position.set(L.x,.015,z0);
-}
-// where each cube of a line sits right now: head at the front, tail along the path the head took
-function linePts(L){
-  const pts=[];let back=0;
-  L.chain.forEach((v,i)=>{const s=sizeOf(v);if(i)back+=(sizeOf(L.chain[i-1])+s)/2+.08;pts.push({x:i?histX(L,dist-back):L.x,z:-dist+back,s,back});});
-  pts.len=back;return pts;
-}
-function histX(L,d){
-  const h=L.hist;if(!h.length)return L.x;
-  for(let i=h.length-1;i>0;i--){if(h[i-1].d<=d){const a=h[i-1],b=h[i],k=b.d>a.d?(d-a.d)/(b.d-a.d):0;return a.x+(b.x-a.x)*clamp(k,0,1);}}
-  return h[0].x;
 }
 
 function burst(x,y,z,col,n,sp=1.4){
@@ -507,25 +468,21 @@ function burst(x,y,z,col,n,sp=1.4){
 
 const camT=new THREE.Vector3(),camL=new THREE.Vector3(),camLook=new THREE.Vector3();
 function sync3D(dt,now){
-  lines.forEach(syncLine);
+  syncJelly();
   if(course){
+    course.banner.visible=headZ()>course.finish;       // out of the way once passed, so the rainbow jelly shows
     const z=-dist;
-    for(const c of course.cubes){
-      if(c.fly){
-        // quick hop into the jelly head, shrinking as it goes
-        const f=c.fly;f.t+=dt*5;const k=Math.min(1,f.t),hx=f.L.meshes[0]?f.L.meshes[0].position:null;
-        if(k>=1||!hx){c.mesh.visible=false;c.fly=null;continue;}
-        c.mesh.position.set(f.x+(hx.x-f.x)*k,f.y+(hx.y-f.y)*k+Math.sin(k*Math.PI)*.6,f.z+(hx.z-f.z)*k);
-        c.mesh.scale.setScalar(c.s*(1-k*.7));continue;
-      }
-      if(c.taken||c.z>z+8||c.z<z-60)continue;c.mesh.position.y=c.s/2+Math.abs(Math.sin(now/260+c.ph))*.1;c.mesh.rotation.y=Math.sin(now/600+c.ph)*.25;}
-    for(const o of course.obs){
-      if(o.wob>0)o.wob=Math.max(0,o.wob-dt*2.5);
-      o.g.rotation.z=Math.sin(o.wob*20)*o.wob*.06;
-      o.sign.position.y=2.3+Math.sin(now/220)*.12;
-      o.sign.visible=o.z<z+1;
+    for(const r of course.rows){
+      if(r.z>z+9||r.z<z-65){r.g.visible=false;continue;}
+      r.g.visible=true;
+      r.goodM.forEach(m=>{
+        if(r.done){m.visible=false;return;}
+        if(r.good==='cube')m.position.y=r.cs/2+Math.abs(Math.sin(now/260+r.z))*.1;
+        else if(r.good==='gem'){m.rotation.y=now/500;m.position.y=.7+Math.sin(now/260+r.z)*.08;}
+      });
+      if(r.wob>0){r.wob=Math.max(0,r.wob-dt*2.5);r.badG.rotation.z=Math.sin(r.wob*20)*r.wob*.05;}
+      if(r.sign){r.sign.position.y=2.4+Math.sin(now/220)*.12;r.sign.visible=r.z<z+.5;}
     }
-    for(const w of course.walls){if(w.wob>0){w.wob=Math.max(0,w.wob-dt*2);w.mesh.position.x=Math.sin(w.wob*30)*w.wob*.12;}}
   }
   for(let i=parts.length-1;i>=0;i--){
     const p=parts[i],u=p.userData;u.life-=dt;
@@ -556,33 +513,27 @@ function drawOverlay(now){
     ctx.lineWidth=7;ctx.lineJoin='round';ctx.strokeStyle='#fff';ctx.strokeText(t.t,sx,sy);ctx.fillStyle=t.col;ctx.fillText(t.t,sx,sy);
   }
   ctx.globalAlpha=1;
-  // numbers above each running line: the total of that half
-  if(state!=='menu')for(const L of lines){
-    const s=sizeOf(L.chain[0]);const [sx,sy]=proj(L.x,s+.55,-dist);const t=String(total(L.chain));
-    ctx.font='24px "Black Han Sans","Do Hyeon",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    const w=ctx.measureText(t).width+20;ctx.fillStyle='rgba(42,33,71,.75)';rrect(ctx,sx-w/2,sy-16,w,32,16);ctx.fill();
-    ctx.fillStyle='#fff';ctx.fillText(t,sx,sy+1);
-  }
-  // big "톡!" with a finger when the jelly is the wrong shape for the next bar, or before the very first tap
-  const showTap=state==='run'&&(hintNeed||(!hintDone&&dist<3));
+  // big "톡!" with a finger when the jelly is the wrong shape for the next row (first levels, or after a few fails)
+  const showTap=!!hintRow;
   if(showTap){
     const p=(Math.sin(now/140)+1)/2,cx=VW/2,cy=VH*.78;
     ctx.globalAlpha=.9;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,44+p*6,0,7);ctx.fill();
     ctx.globalAlpha=1;ctx.font='46px "Black Han Sans","Do Hyeon",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle=!hintNeed||hintNeed.kind==='mid'?'#3fbf55':'#4d8dff';ctx.fillText('톡!',cx,cy+2);
+    ctx.fillStyle=hintRow.need==='split'?'#3fbf55':'#4d8dff';ctx.fillText('톡!',cx,cy+2);
     ctx.font='40px sans-serif';ctx.fillText('👆',cx+44,cy+44-p*8);
   }
 }
 function rrect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
 
 // ---------- flat jelly drawings for help + result ----------
-function flatCube(g,x,y,s,v){
+function flatCube(g,x,y,s,v,rainbow){
   g.save();g.translate(x,y);
-  const c=v>=2048?'#a77bff':colOf(v);
+  const c=rainbow?'#a77bff':colOf(v);
   g.fillStyle=shade(c,-.25);rrect(g,-s/2,-s/2+s*.08,s,s,s*.22);g.fill();
-  g.fillStyle=c;rrect(g,-s/2,-s/2,s,s*.92,s*.22);g.fill();
+  g.fillStyle=c;if(rainbow){const gr=g.createLinearGradient(-s/2,-s/2,s/2,s/2);['#ff6b8b','#ffb347','#ffe14d','#5fd36b','#4db6ff','#a77bff'].forEach((h,i)=>gr.addColorStop(i/5,h));g.fillStyle=gr;}
+  rrect(g,-s/2,-s/2,s,s*.92,s*.22);g.fill();
   g.fillStyle='rgba(255,255,255,.35)';rrect(g,-s*.36,-s*.4,s*.4,s*.14,s*.07);g.fill();
-  const t=String(v);g.font=`${Math.round(s*(t.length>2?.34:.46))}px "Black Han Sans","Do Hyeon",sans-serif`;g.textAlign='center';g.textBaseline='middle';
+  const t=String(v);g.font=`${Math.round(s*(t.length>4?.25:t.length>3?.3:t.length>2?.36:.46))}px "Black Han Sans","Do Hyeon",sans-serif`;g.textAlign='center';g.textBaseline='middle';
   g.lineWidth=s*.07;g.lineJoin='round';g.strokeStyle=shade(c,-.45);g.strokeText(t,0,s*.02);g.fillStyle='#fff';g.fillText(t,0,s*.02);
   g.restore();
 }
@@ -592,9 +543,9 @@ function drawHelpIcons(){
     const bar=(x,y,w,h)=>{g.fillStyle='#ff5f7e';rrect(g,x,y,w,h,6);g.fill();g.fillStyle='#fff';for(let i=0;i<w;i+=14)g.fillRect(x+i+4,y+3,5,h-6);};
     if(t==='tap'){flatCube(g,30,62,34,4);flatCube(g,90,62,34,4);g.font='40px sans-serif';g.textAlign='center';g.fillText('👆',60,104);}
     else if(t==='mid'){bar(46,20,28,30);flatCube(g,24,80,32,4);flatCube(g,96,80,32,4);}
-    else if(t==='side'){bar(4,20,34,30);bar(82,20,34,30);flatCube(g,60,80,38,8);}
     else if(t==='merge'){flatCube(g,26,46,32,8);flatCube(g,62,46,32,8);g.fillStyle='#2a2147';g.font='28px "Do Hyeon",sans-serif';g.textAlign='center';g.fillText('↓',44,82);flatCube(g,92,90,40,16);}
-    else if(t==='wall'){g.fillStyle='#ffcf3d';rrect(g,64,14,46,92,10);g.fill();g.fillStyle='#fff';g.font='28px "Black Han Sans",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('32',87,60);flatCube(g,32,72,40,64);}
+    else if(t==='wrong'){flatCube(g,32,62,40,8);flatCube(g,88,62,40,2);g.strokeStyle='#ff4f5e';g.lineWidth=9;g.lineCap='round';g.beginPath();g.moveTo(48,16);g.lineTo(72,40);g.moveTo(72,16);g.lineTo(48,40);g.stroke();}
+    else if(t==='goal'){flatCube(g,60,60,78,128,true);}
   });
 }
 
@@ -606,44 +557,43 @@ function showUp(){
   $('upBtn').hidden=false;$('upTxt').textContent='시작 젤리 '+2**(startE+1);$('upCost').textContent=upCost();
   $('upBtn').classList.toggle('poor',coins<upCost());
 }
+function drawGoal(){for(const id of ['goalIcon','menuGoal']){const g=$(id).getContext('2d');g.clearRect(0,0,96,96);flatCube(g,48,46,84,course.goal,true);}}
+function runUI(on){for(const id of ['bar','goalIcon','quitBtn'])$(id).hidden=!on;for(const id of ['spacer','helpBtn'])$(id).hidden=on;}
 function showLvl(){$('menuLvl').textContent='레벨 '+level;$('lvPrev').disabled=level<=1;$('lvNext').disabled=level>=best;}
 function showMenu(){
-  state='menu';$('resBox').hidden=true;$('menu').hidden=false;$('bar').hidden=true;$('spacer').hidden=false;
-  resetRun();showLvl();showUp();setCoins();
+  state='menu';$('resBox').hidden=true;$('menu').hidden=false;runUI(false);
+  fails=0;resetRun();drawGoal();showLvl();showUp();setCoins();
 }
 function startRun(){
-  $('menu').hidden=true;$('resBox').hidden=true;$('bar').hidden=false;$('spacer').hidden=true;
-  if(state!=='menu')resetRun();
-  state='run';hintDone=false;KG.sfx.start();
+  $('menu').hidden=true;$('resBox').hidden=true;runUI(true);
+  if(state!=='menu'){fails=0;resetRun();}
+  drawGoal();state='run';KG.sfx.start();
 }
 function showResult(){
-  const mult=broken+1;
-  earned=(10+level*2)*mult;coins+=earned;
+  earned=30+level*3+gems*5;coins+=earned;
   if(level>=best)best=level+1;
   save();setCoins();
-  const tot=lines[0]?total(lines[0].chain):0;
-  $('resTitle').textContent=broken>=WALLS?'최고예요!':broken>=5?'대단해요!':'잘했어요!';
   $('resTitle').classList.remove('pop');void $('resTitle').offsetWidth;$('resTitle').classList.add('pop');
-  $('resMsg').textContent=(broken?`숫자 벽 ${broken}개를 쾅쾅 부쉈어요`:'결승선까지 왔어요!')+` (모두 ${tot})`;
+  $('resMsg').textContent=`무지개 ${course.goal} 완성!`+(gems?` 보석 ${gems}개`:'');
   $('resCoins').textContent=earned;
-  broken>=5?KG.sfx.win():KG.sfx.merge();
-  const g=$('resJelly').getContext('2d');g.clearRect(0,0,300,300);flatCube(g,150,150,200,tot>=2048?2048:2**Math.floor(Math.log2(Math.max(2,tot))));
+  const g=$('resJelly').getContext('2d');g.clearRect(0,0,300,300);flatCube(g,150,150,200,course.goal,true);
   $('resBox').hidden=false;
 }
 
-function pickLvl(d){const n=clamp(level+d,1,best);if(n===level)return;level=n;save();showLvl();resetRun();}
+function pickLvl(d){const n=clamp(level+d,1,best);if(n===level)return;level=n;fails=0;save();showLvl();resetRun();drawGoal();}
 $('lvPrev').onclick=()=>pickLvl(-1);
 $('lvNext').onclick=()=>pickLvl(1);
 $('startBtn').onclick=startRun;
 $('upBtn').onclick=()=>{
   if(coins<upCost()){$('upBtn').classList.remove('shake');void $('upBtn').offsetWidth;$('upBtn').classList.add('shake');return;}
-  coins-=upCost();startE++;KG.sfx.coin();save();setCoins();showUp();resetRun();lines[0].w=.6;
+  coins-=upCost();startE++;KG.sfx.coin();save();setCoins();showUp();resetRun();drawGoal();wob=.6;
 };
 $('helpBtn').onclick=()=>{$('helpBox').hidden=false;drawHelpIcons();};
 $('helpOk').onclick=()=>{$('helpBox').hidden=true;};
 KG.initSound(K+'sound');
 (()=>{const top=document.querySelector('.top'),h=$('helpBtn'),s=KG.soundButton(null,'round');top.insertBefore(s,h.nextSibling);KG.follow(KG.home(top,s.nextSibling),$('menu'));})();
 $('homeBtn').onclick=showMenu;
+$('quitBtn').onclick=showMenu;
 $('againBtn').onclick=()=>{level=Math.min(best,level+1);save();state='end';startRun();};
 
 wrap.addEventListener('pointerdown',e=>{e.preventDefault();toggle();});
@@ -657,10 +607,11 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 // read-only peek for automated checks
-window.jellyDebug=()=>({state,dist,split,lines:lines.map(l=>({x:l.x,chain:l.chain.slice(),meshes:l.meshes.map(m=>({x:m.position.x,z:m.position.z,s:m.userData.s}))})),course,broken,coins,level,best});
+window.jellyDebug=()=>({state,dist,split,off,val,course,coins,level,best,startE,gems,fails});
+window.jellyTest={build:buildCourse,update,toggle,set(lv,e){level=lv;startE=e;fails=0;resetRun();state='run';}};
 window.jellyCoins=v=>{coins=v;setCoins();showUp();};
 resize();showMenu();
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{refreshCubeMats();drawHelpIcons();});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{refreshCubeMats();drawHelpIcons();drawGoal();});
 requestAnimationFrame(loop);
 </script>
 </body>
