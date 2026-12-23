@@ -811,7 +811,7 @@ function flood(start,block,seen=new Uint8Array(N*N)){
   }
   return{px,seen,minX,minY,maxX,maxY};
 }
-/* the area under the finger, grown to the middle of the line around it so no gap can show */
+/* the area under the finger, grown under the line around it so no gap can show */
 function areaAt(px,py,block){
   px=Math.max(0,Math.min(N-1,Math.floor(px)));py=Math.max(0,Math.min(N-1,Math.floor(py)));
   let start=py*N+px;
@@ -821,14 +821,14 @@ function areaAt(px,py,block){
     if(found<0)return null;start=found;
   }
   const r=flood(start,block);
-  let edge=r.px;
-  for(let k=0;k<9;k++){
+  let edge=r.px.slice();
+  for(let k=0;k<6;k++){
     const next=[];
     const go=p=>{if(!r.seen[p]&&block[p]){r.seen[p]=1;next.push(p);r.px.push(p)}};
     for(const p of edge){const x=p%N;if(x>0)go(p-1);if(x<N-1)go(p+1);if(p>=N)go(p-N);if(p<N*(N-1))go(p+N)}
     edge=next;
   }
-  r.minX=Math.max(0,r.minX-9);r.minY=Math.max(0,r.minY-9);r.maxX=Math.min(N-1,r.maxX+9);r.maxY=Math.min(N-1,r.maxY+9);
+  r.minX=Math.max(0,r.minX-6);r.minY=Math.max(0,r.minY-6);r.maxX=Math.min(N-1,r.maxX+6);r.maxY=Math.min(N-1,r.maxY+6);
   return r;
 }
 
