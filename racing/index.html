@@ -67,7 +67,7 @@ canvas{display:block;width:100%;height:100%}
 #hand svg{position:absolute;inset:0;width:100%;height:100%}
 #hand .f{position:absolute;left:50%;top:.9em;width:4em;height:4.6em;margin-left:-1.6em;animation:hd 1.7s infinite ease-in-out}
 @keyframes hd{0%,100%{transform:translateX(-4.4em) rotate(-8deg)}50%{transform:translateX(4.4em) rotate(8deg)}}
-#hand2{position:absolute;right:calc(3em + var(--sr));bottom:calc(2.3em + var(--sb));width:4em;height:4.6em;pointer-events:none;animation:hp .7s infinite alternate ease-in-out}
+#hand2 svg{display:block;width:100%;height:100%}#hand2{position:absolute;right:calc(1.7em + var(--sr));bottom:calc(2.6em + var(--sb));width:4.4em;height:5.06em;pointer-events:none;animation:hp .7s infinite alternate ease-in-out}
 @keyframes hp{from{transform:translateY(.8em)}to{transform:translateY(-.5em) scale(.94)}}
 #pause{position:absolute;left:calc(.7em + var(--sl));bottom:calc(.8em + var(--sb));width:2.9em;height:2.9em;border:0;border-radius:50%;background:rgba(12,22,58,.42);pointer-events:auto;opacity:.8}
 #pause:before{content:"";position:absolute;left:.95em;top:.85em;width:.95em;height:1.2em;border:solid #fff;border-width:0 .3em}
@@ -75,7 +75,7 @@ canvas{display:block;width:100%;height:100%}
 /* 첫 화면 */
 .btn{pointer-events:auto;border:0;font:inherit;color:#fff;cursor:pointer;position:relative;transition:transform .08s;touch-action:manipulation}
 .btn:active{transform:translateY(.12em) scale(.97)}
-#logo{position:absolute;left:0;right:0;top:calc(3.9em + var(--st));text-align:center;line-height:.98}
+#logo{position:absolute;left:0;right:0;top:calc(max(3.9em,60px) + var(--st));text-align:center;line-height:.98}
 #logo b{display:inline-block;font-weight:400;font-size:4.5em;transform:skewX(-10deg) rotate(-4deg);color:#fff;-webkit-text-stroke:.12em #0c2a8c;paint-order:stroke fill;filter:drop-shadow(0 .07em 0 #0a1d63) drop-shadow(0 .14em .18em rgba(0,10,60,.45))}
 #logo b em{font-style:normal;color:#ffd21f}
 .row{position:absolute;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:1em}
@@ -126,7 +126,7 @@ canvas{display:block;width:100%;height:100%}
 #newcar h2{position:absolute;left:0;right:0;top:calc(12% + var(--st));text-align:center;font-weight:400;font-size:3.6em;transform:skewX(-8deg) rotate(-3deg);color:#ffd21f;-webkit-text-stroke:.1em #0c2a8c;paint-order:stroke fill;animation:cu .6s cubic-bezier(.2,1.6,.4,1) both}
 #newcar p{position:absolute;left:0;right:0;bottom:calc(5.5em + var(--sb));text-shadow:0 .06em 0 rgba(8,24,90,.8);text-align:center;font-size:2.3em}
 #cover{position:fixed;inset:0;background:#1b46d8;display:grid;place-items:center;transition:opacity .35s;z-index:9}#cover.off{opacity:0;pointer-events:none}
-#cover .w{width:92px;height:92px;border-radius:50%;background:radial-gradient(#c9d6f2 0 17%,#2c364e 18% 24%,#dfe8fb 25% 46%,#1a2033 47% 68%,transparent 69%),conic-gradient(#dfe8fb 0 8%,#8fa3cc 0 20%,#dfe8fb 0 28%,#8fa3cc 0 40%,#dfe8fb 0 48%,#8fa3cc 0 60%,#dfe8fb 0 68%,#8fa3cc 0 80%,#dfe8fb 0 88%,#8fa3cc 0);animation:sp .7s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+#cover .w{width:92px;height:92px;border-radius:50%;background:radial-gradient(#c9d6f2 0 13%,#2c364e 14% 19%,transparent 20% 45%,#1a2033 46% 68%,transparent 69%),conic-gradient(#dfe8fb 0 8%,#8fa3cc 0 20%,#dfe8fb 0 28%,#8fa3cc 0 40%,#dfe8fb 0 48%,#8fa3cc 0 60%,#dfe8fb 0 68%,#8fa3cc 0 80%,#dfe8fb 0 88%,#8fa3cc 0);animation:sp .7s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 @media(orientation:landscape){#logo{top:calc(1.4em + var(--st))}#logo b{font-size:3.7em}#lvrow{left:calc(1.6em + var(--sl));right:auto;bottom:calc(2.6em + var(--sb))}#gorow{right:calc(1.8em + var(--sr));left:auto}#turbo{bottom:calc(2.6em + var(--sb))}#result{background:linear-gradient(90deg,transparent 42%,rgba(8,18,70,.72) 78%)}#rs{left:auto;right:calc(2em + var(--sr));transform:none;width:22em;bottom:calc(1.4em + var(--sb))}#rs .cup{height:5.6em}
  #cols{bottom:calc(8.7em + var(--sb));left:auto;right:calc(1.6em + var(--sr));width:15em;flex-wrap:wrap;bottom:calc(17em + var(--sb))}#ups{left:calc(1.4em + var(--sl));right:auto;flex-direction:column;bottom:calc(1.6em + var(--sb));gap:.6em}.up{height:auto;width:11.5em;display:grid;grid-template-columns:2.6em 1fr;column-gap:.5em;justify-items:start;padding:.4em .7em}.up svg{grid-row:1/4}#pick{left:auto;right:calc(1.8em + var(--sr))}.side.l{left:calc(15em + var(--sl))}.side.r{right:calc(18em + var(--sr))}#lock{bottom:calc(.7em + var(--sb));padding:.45em 1.2em .7em}#lock svg{display:inline-block;height:1.5em;width:1.4em;vertical-align:middle;margin:0 .4em 0 0}#newcar h2{top:calc(.5em + var(--st))}#newcar p{right:auto;width:30%;bottom:auto;top:44%;font-size:2.8em;width:34%}}
 </style>
@@ -141,7 +141,7 @@ canvas{display:block;width:100%;height:100%}
   <button id="turbo" aria-label="터보"><span class="ring"></span><span class="in"></span><img alt=""></button>
   <button id="pause" aria-label="멈춤"></button>
   <div id="hand" hidden><svg viewBox="0 0 150 54"><path d="M20 27H130M20 27l14-11M20 27l14 11M130 27l-14-11M130 27l-14 11" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".85"/></svg><svg class="f" viewBox="0 0 80 92"><use href="#fg"/></svg></div>
-  <svg id="hand2" hidden viewBox="0 0 80 92"><use href="#fg"/></svg>
+  <div id="hand2" hidden><svg viewBox="0 0 80 92"><use href="#fg"/></svg></div>
 </div>
 <div class="hud" id="big"></div>
 <div class="ui" id="pausebox" hidden><div class="row"><button class="btn sq" id="quit"><svg viewBox="0 0 40 34"><path d="M20 3L4 17h5v13h8v-9h6v9h8V17h5z" fill="#fff"/></svg><span>처음으로</span></button><button class="btn go" id="resume"><b>계속</b></button></div></div>

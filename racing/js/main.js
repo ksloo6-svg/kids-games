@@ -7,6 +7,7 @@ import {makeLevel} from './levels.js';
 import {Race,RESULT} from './race.js';
 import {Sprites,Trails,SpeedLines,EdgeBlur} from './fx.js';
 import {play,music,ready,engine} from './sound.js';
+if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();}; // 예전 아이폰
 const KG=window.KG,$=q=>document.querySelector(q),TEST=new URLSearchParams(location.search).has('test');
 
 // ---------- 자동차 정보 ----------
