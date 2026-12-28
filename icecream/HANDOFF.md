@@ -24,6 +24,7 @@
 - `kit.js`: 공통 도구. 장면·배경·조리대, 입력, 시범(`DEMO`, `startAuto`), 손가락 표시(`hand()`), 꾸미기(`DECO`), 시럽이 묻는 표면(`Paint`, `creamMat`), 소프트 아이스크림(`softServe`), 올리는 것(`TK`), 카메라(`cam`).
 - `serve.js`: 왼쪽 위 손님 창(두 번째 장면을 겹쳐 그림), 먹이기와 반응. 베어 문 자국은 `EAT`(공 모양으로 표면을 지움, 최대 8개).
 - `front.js`: 첫 화면과 주문 장면. `guests.js`: 손님 인형 8종. `flavors.js`: 맛 9종과 과일 접시. `deco.js`: 스프링클·펜·가루 통. `sound.js`: 코드로 만든 소리.
+- `cover.js`: 장면 전환과 기다리는 화면. 연한 복숭아색이 물결 모양으로 닫혔다 열리고, 0.3초 넘게 걸리면 살살 흔들리는 아이스크림이 나온다. 색은 `index.html`의 `--cover`, `--rim`. 줄무늬 차양은 눈이 아프다는 의견으로 뺐으니(2026-12-28) 화면 전체에 센 무늬를 다시 쓰지 않고, 밝기도 게임 화면과 비슷하게 둔다.
 - `album2d.js`: 예전 2D 앨범 기록(그림이 아니라 모양 값)을 그릴 때만 읽는다. `img/items.webp`도 여기서만 쓴다.
 
 메뉴 하나는 `{root, treat, S(단계들), order, tops, cam, setup(주문), nb()(몇 입), bite(i), step, reset}` 모양이다. 단계는 `text, enter, down/move/up, step, demo`와, 꾹 누르는 곳이면 `press()→[x,y,글자]`·`prog()→0~1`을 갖는다.
