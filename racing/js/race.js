@@ -4,6 +4,7 @@ import {mkFrame,frameQuat,HW,ROAD,PIPE,TUBE,AIR} from './track.js';
 import {Placer,matAt,rng,tex,canvasTex} from './world.js';
 import {DOT,FLARE,PUFF,STAR,PAPER,RING,STREAK,DROP,makeFlame} from './fx.js';
 const V3=THREE.Vector3,clamp=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ease=(k,dt)=>1-Math.exp(-k*dt),wrap=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI;};
+const PAPERS=[[1,.25,.3],[1,.8,.15],[.2,.75,1],[.3,.9,.4],[1,.45,.85]]; // 색종이
 const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Q2=new THREE.Quaternion(),E=new THREE.Euler(),A=new V3(),B=new V3(),S1=new V3(),fr=mkFrame(),f2=mkFrame(),f3=mkFrame(),ZERO=new THREE.Matrix4().makeScale(0,0,0);
 // 진행(0~1)마다 보통 아이보다 몇 m 앞서 달리는지. 뒤로 갈수록 한 대씩 따라잡힌다
 const PLAN=[[[0,8],[.15,9],[.26,-4],[.5,-24],[1,-62]],[[0,8],[.2,19],[.36,2],[.5,-13],[1,-48]],[[0,17],[.2,30],[.42,14],[.60,-7],[1,-36]],[[0,17],[.2,41],[.5,30],[.75,5],[1,-20]],[[0,25],[.2,54],[.6,50],[.86,20],[1,-6]]];
@@ -46,6 +47,8 @@ export class Race{
     const G=W.gate==='gantry'?[[-7.6,-6.4,-5.2,5.2,6.4,7.6],[10.35,9.6,8.85],1.26,1.15]:W.gate==='gate_wood'?[[-2.4,0,2.4],[6.6],.60,1.75]:[[-2.6,0,2.6],[7.3],.75,1.9];
     const l=[];G[1].forEach((y,j)=>G[0].forEach((x,i)=>l.push([x,y,G[1].length>1?j:i])));this.lamps={l,m:inst('lamp',l.length,{cast:false}),c:[new THREE.Color('#ff2a2a'),new THREE.Color('#ffc21a'),new THREE.Color('#2aff6a')]};
     P.frame(L.gate,0,0,fr);frameQuat(fr,Q);l.forEach(([x,y],i)=>{A.copy(fr.p).addScaledVector(fr.r,x).addScaledVector(fr.u,y).addScaledVector(fr.f,-G[2]);M.compose(A,Q,S1.setScalar(G[3]));this.lamps.m.setMatrixAt(i,M);});this.light(-1);
+    // 도착 현수막
+    {const [w,h,y]=W.gate==='gantry'?[11.5,1.9,9.62]:W.gate==='gate_wood'?[7.6,1.35,6.62]:[8.4,1.5,7.3],m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:ctx.goal(),toneMapped:false,side:THREE.DoubleSide}));P.frame(L.finish,0,y,fr);frameQuat(fr,m.quaternion);m.position.copy(fr.p).addScaledVector(fr.f,-G[2]-.12);this.g.add(m);this.own.push(m.geometry,m.material);}
     this.haz=L.items.filter(o=>['cone','drum','log','hammer','fan','ball','wall'].includes(o.t)).sort((a,b)=>a.s-b.s);
   }
   light(n){const {l,m,c}=this.lamps,k=new THREE.Color();l.forEach(([,,j],i)=>{const on=n===3?j===2:j<=n&&j<2;k.copy(c[j]).multiplyScalar(on?.5:.07);m.setColorAt(i,k);});m.instanceColor.needsUpdate=true;this.lit=n;}
@@ -72,11 +75,12 @@ export class Race{
     c.v+=(v-c.v)*ease(c.crash>0?5.5:c.v<v?(c.boost>0?3.6:1.35+(this.go<3?.25:0)):1.8,dt);return c.v;
   }
   move(c,dt,v){
+    if(c.isMe&&this.phase==='done')c.tu*=Math.exp(-dt*1.6);
     const P=this.P,L=P.at(P.lim,c.s+2);c.ps=c.s;c.s=Math.min(P.n-3,c.s+v*dt);const k=P.kindAt(c.s);
     if(c.isMe&&(k===TUBE||k===PIPE)&&!c.held)c.tu*=Math.exp(-dt*.5);c.held=0;c.tu=clamp(c.tu,-L,L);
     const turn=c.isMe?9.5+1.2*(this.o.up.handle||0):3.6,pu=c.u;c.u+=(c.tu-c.u)*ease(turn,dt);c.u=clamp(c.u,-L,L);const vu=(c.u-pu)/Math.max(dt,.001);c.lat+=((vu-c.vu)-c.lat)*ease(8,dt);c.vu+=(vu-c.vu)*ease(12,dt);
     c.yaw+=(Math.atan2(c.vu,Math.max(9,v))*.95-c.yaw)*ease(11,dt);c.spin+=v*dt;c.bob+=dt;
-    if(c.crash>0){c.crash-=dt;if(c.crash<=0){c.crash=0;c.safe=1.7;}}if(c.safe>0)c.safe-=dt;
+    if(c.crash>0){c.crash-=dt;if(c.crash<=0){c.crash=0;c.safe=c.blink=1.7;}}if(c.safe>0)c.safe-=dt;if(c.blink>0)c.blink-=dt;
     // 점프대와 착지
     if(k===AIR&&c.kind!==AIR){c.air=.01;if(c.isMe)this.on('jump');}if(k!==AIR&&c.kind===AIR){c.air=0;c.land=.35;if(c.isMe){this.on('land');this.shake=Math.max(this.shake,.5);}this.dust(c,10);}if(c.air)c.air+=dt;c.kind=k;if(c.land>0)c.land-=dt;
     if(c.h>0||c.vh){c.vh-=24*dt;c.h+=c.vh*dt;if(c.h<=0){c.h=0;if(c.vh<-5&&c.isMe)this.dust(c,5);c.vh=c.vh<-6?-c.vh*.28:0;if(c.vh<1)c.vh=0;}}
@@ -85,7 +89,7 @@ export class Race{
   // ---------- 상대 차 ----------
   think(c,dt){
     const me=this.me,P=this.P,p=clamp(this.par/this.L.finish,0,1.1),G=PLAN[c.i];let k=1;while(k<G.length-1&&G[k][0]<p)k++;const a=G[k-1],b=G[k],want=this.par+mix(a[1],b[1],clamp((p-a[0])/(b[0]-a[0]),0,1.4))-this.hard*-5;
-    let v=clamp(this.parV+(want-c.s)*.42,this.base*.62,this.base*1.38)*(1+.02*Math.sin(this.t*.7+c.seed));if(this.phase==='done')v=c.s>this.L.finish+110+c.i*9?0:this.base*.95;if(c.crash>0)v=this.base*.25;
+    let v=clamp(this.parV+(want-c.s)*.42,this.base*.62,this.base*1.38)*(1+.02*Math.sin(this.t*.7+c.seed));if(this.phase==='done'){v=c.s>this.L.finish+118+c.i*7?0:this.base*.95;const gap=me.s-c.s;if(gap>0)v=Math.min(v,Math.max(0,gap-15)*1.2);c.tu=(c.i%2?1:-1)*4.7;c.next=9;}if(c.crash>0)v=this.base*.25;
     c.v+=(v-c.v)*ease(c.crash>0?5:this.go<2.2?1.25:2.2,dt);const L=P.at(P.lim,c.s+8);c.next-=dt;
     if(c.next<=0){c.next=this.r(1.4,3.2);c.tu=this.r(-L,L)*.72;}
     for(const h of this.haz){const d=h.s-c.s;if(d<-2||!h.on&&h.t!=='wall')continue;if(d>46)break;if(h.t==='wall')c.tu=h.gap;else if(h.t==='hammer')c.tu=(c.i%2?1:-1)*5;else if(h.t==='fan'){const a=this.fanSafe(h,c.u,d/Math.max(8,c.v));c.tu=a;}else{const u=h.cu===undefined?h.u:h.cu;if(Math.abs(c.tu-u)<3)c.tu=u+(u>0?-3.8:3.8);}break;}
@@ -140,7 +144,7 @@ export class Race{
   // ---------- 순위 ----------
   ranks(){if(this.phase==='done')return;const me=this.me;let r=1;for(const c of this.ai)if(c.s>me.s)r++;if(r!==this.rank){const up=this.rank&&r<this.rank;if(r<(this.best||9)){this.best=r;this.first=r===1;}else this.first=false;this.rank=r;this.on('rank',r,up);}}
   finish(){const me=this.me;this.phase='done';this.doneT=0;me.boost=0;me.big=false;this.fcam=null;const order=[...this.all].sort((a,b)=>b.s-a.s);order.forEach((c,i)=>c.rank=i+1);this.rank=me.rank;this.on('finish',me.rank);
-    for(let k=0;k<2;k++)for(let i=0;i<46;i++){this.P.frame(this.L.finish+2+Math.random()*4,(k?1:-1)*(7.6+Math.random()),1+Math.random(),fr);this.ctx.fx.sp.add({p:fr.p.clone(),v:new V3().addScaledVector(fr.r,(k?-1:1)*(2+Math.random()*7)).addScaledVector(fr.u,8+Math.random()*10).addScaledVector(fr.f,Math.random()*12-2),life:2+Math.random()*1.2,s0:.26,s1:.26,c:[[1,.25,.3],[1,.8,.15],[.2,.75,1],[.3,.9,.4],[1,.45,.85]][i%5],tex:PAPER,add:0,g:9,drag:1.1,vr:4,flip:6+Math.random()*7,ph:i,fade:4});}}
+    for(let k=0;k<2;k++)for(let i=0;i<46;i++){this.P.frame(this.L.finish+2+Math.random()*4,(k?1:-1)*(7.6+Math.random()),1+Math.random(),fr);this.ctx.fx.sp.add({p:fr.p.clone(),v:new V3().addScaledVector(fr.r,(k?-1:1)*(2+Math.random()*7)).addScaledVector(fr.u,8+Math.random()*10).addScaledVector(fr.f,Math.random()*12-2),life:2+Math.random()*1.2,s0:.26,s1:.26,c:PAPERS[i%5],tex:PAPER,add:0,g:9,drag:1.1,vr:4,flip:6+Math.random()*7,ph:i,fade:4});}}
   // ---------- 효과 ----------
   pos(c,out,x,y,z){return out.set(x,y,z).applyMatrix4(c.car.root.matrixWorld);}
   sparks(c,n,side=0){for(let i=0;i<n;i++){this.pos(c,A,side*1+(Math.random()-.5)*1.4,.35+Math.random()*.5,(Math.random()-.5)*3);c.car.root.getWorldDirection(B);this.ctx.fx.sp.add({p:A.clone(),v:new V3((Math.random()-.5)*9,2+Math.random()*7,(Math.random()-.5)*9).addScaledVector(B,-c.v*.7),life:.35+Math.random()*.35,s0:.16+Math.random()*.16,s1:.02,c:[1,.72,.25],tex:DOT,g:16});}}
@@ -156,7 +160,7 @@ export class Race{
       if(c.air)sp-=Math.sin(Math.min(1,c.air/1.1)*Math.PI*2)*.13-.03;
       Q.multiply(Q2.setFromEuler(E.set(sp,sy,sr,'YXZ')));root.position.copy(fr.p);root.quaternion.copy(Q);
       const b=c.car.body,idle=this.phase==='menu'||this.phase==='count'?Math.sin(c.bob*46+i)*.0035:Math.sin(c.bob*21+i)*.008*Math.min(1,c.v/20);b.position.y=idle+(c.land>0?-Math.sin(c.land/.35*Math.PI)*.13:0);b.rotation.z=clamp(c.vu*.011,-.09,.09);b.rotation.x=clamp((c.boost>0?.035:0)+(this.phase==='run'&&this.go<1.4?.03:0)-(c.crash>0?.05:0),-.06,.06);
-      c.car.wheels(c.spin,clamp(-c.yaw*2.2,-.45,.45));const u=c.car.mat.userData.u;u.uBrake.value=c.crash>0?1:0;u.uFlash.value=c.safe>0&&c.isMe&&c.crash<=0&&this.phase==='run'&&!(c.boost>0)?(Math.sin(this.t*26)>0?.16:0):0;
+      c.car.wheels(c.spin,clamp(-c.yaw*2.2,-.45,.45));const u=c.car.mat.userData.u;u.uBrake.value=c.crash>0?1:0;u.uFlash.value=c.blink>0&&c.isMe&&this.phase==='run'&&!(c.boost>0)?(Math.sin(this.t*26)>0?.16:0):0;
       root.updateMatrixWorld(true);
       // 그림자
       P.frame(c.s,c.u,.05,f2);frameQuat(f2,Q2);const hh=c.h+(c.kind===AIR?30:0);this.blob.setMatrixAt(i,M.compose(f2.p,Q2,S1.setScalar(clamp(1-hh*.14,0,1))));
@@ -173,7 +177,8 @@ export class Race{
     if(me.crash>0&&Math.random()<.6)this.dust(me,1);
     // 등수 판
     const order=[...this.all].sort((a,b)=>b.s-a.s);this.ai.forEach((c,i)=>{const m=this.plates[i],d=c.s-me.s,show=this.phase!=='menu'&&this.phase!=='done'&&d>-3&&d<150;m.visible=show;if(!show)return;const k=order.indexOf(c)+1;if(m.userData.k!==k){m.userData.k=k;m.material.map=ctx.plate(k);}P.frame(c.s,c.u,c.h+2.25,fr);m.position.copy(fr.p);const z=clamp(ctx.cam.position.distanceTo(fr.p)/17,.8,2.6);m.scale.set(1.5*z,.75*z,1);});
-    if(this.phase==='done'){this.doneT+=dt;if(this.doneT<3.4)for(let k=0;k<4;k++){P.frame(this.L.finish+(k>1?16:1),(k%2?1:-1)*8.3,.3,fr);if(Math.random()<.8)fx.sp.add({p:fr.p.clone(),v:new V3((Math.random()-.5)*1.6,9+Math.random()*7,(Math.random()-.5)*1.6),life:.75,s0:1.1,s1:.15,c:k%2?[1,.55,.12]:[1,.42,.1],a:.8,tex:DOT});}}
+    if(this.phase==='done'){this.doneT+=dt;if(this.doneT<3.4)for(let k=0;k<4;k++){P.frame(this.L.finish+(k>1?16:1),(k%2?1:-1)*8.3,.3,fr);if(Math.random()<.8)fx.sp.add({p:fr.p.clone(),v:new V3((Math.random()-.5)*1.6,9+Math.random()*7,(Math.random()-.5)*1.6),life:.75,s0:1.1,s1:.15,c:k%2?[1,.55,.12]:[1,.42,.1],a:.8,tex:DOT});}
+      if(this.doneT>RESULT&&this.doneT<RESULT+6&&Math.random()<.55){P.frame(me.s+(Math.random()-.3)*7,me.u+(Math.random()-.5)*9,5.5+Math.random()*2,fr);fx.sp.add({p:fr.p.clone(),v:new V3((Math.random()-.5)*2,-1,(Math.random()-.5)*2).addScaledVector(fr.f,me.v),life:3.2,s0:.15,s1:.15,c:PAPERS[Math.random()*5|0],tex:PAPER,add:0,g:1.6,drag:.7,vr:3,flip:5+Math.random()*6,ph:Math.random()*6,fade:4});}}
   }
   // ---------- 카메라 ----------
   camera(cam,dt){
@@ -183,13 +188,16 @@ export class Race{
     if(this.phase==='menu'||this.phase==='count'){ // 첫 화면: 차 뒤 가까이에서 천천히 둘러본다 → 출발하면 뒤로 물러남
       const q=this.phase==='menu'?0:Math.min(1,this.ct/1.7),e=q*q*(3-2*q);this.camK=e;P.frame(me.s,me.u,0,fr);const a=Math.sin(this.t*.32)*.62+.12,d=mix(5.6,6.9,k0);A.copy(fr.p).addScaledVector(fr.f,-Math.cos(a)*d).addScaledVector(fr.r,Math.sin(a)*d).addScaledVector(fr.u,mix(1.75,2.5,k0));B.copy(fr.p).addScaledVector(fr.u,mix(.72,.35,k0)).addScaledVector(fr.f,.4);
       P.frame(me.s-back,this.cu,up,f2);P.frame(me.s+la,this.cu,lh,f3);cam.position.lerpVectors(A,f2.p,e);C0.lerpVectors(B,f3.p,e);cam.up.copy(fr.u);cam.lookAt(C0);cam.fov=mix(mix(42,56,k0),fv,e);cam.updateProjectionMatrix();this.cp=null;return;}
+    if(this.phase==='done'&&this.doneT>RESULT){ // 결과 화면: 내 차를 앞에서 본다. 세로면 차가 위쪽, 가로면 왼쪽에 온다
+      P.frame(me.s,me.u,0,fr);const a=.72+Math.sin(this.doneT*.33-1.6)*.42,d=mix(6.9,11.6,k0);cam.position.copy(fr.p).addScaledVector(fr.f,Math.cos(a)*d).addScaledVector(fr.r,Math.sin(a)*d).addScaledVector(fr.u,mix(1.9,3.0,k0));
+      cam.up.copy(UP);C0.copy(fr.p).addScaledVector(UP,.55);A.copy(C0).sub(cam.position).cross(UP).normalize();C0.addScaledVector(A,mix(2.5,0,k0)).addScaledVector(UP,-mix(.1,2.35,k0));cam.lookAt(C0);cam.fov=mix(42,50,k0);cam.updateProjectionMatrix();return;}
     if(this.phase==='done'){ // 결승: 카메라는 문 앞에 멈춰 떠오른다
       if(!this.fcam){this.fcam={p:cam.position.clone(),t:0,fov:cam.fov};P.frame(this.L.finish-21,0,mix(8.4,12,k0),fr);this.fcam.to=fr.p.clone();P.frame(this.L.finish+26,0,1,fr);this.fcam.l=fr.p.clone();P.frame(me.s+14,this.cu,lh,fr);this.fcam.l0=fr.p.clone();this.fcam.up=cam.up.clone();}
       const f=this.fcam;f.t+=dt;const q=1-Math.pow(1-Math.min(1,f.t/1.9),3);cam.position.lerpVectors(f.p,f.to,q);C0.lerpVectors(f.l0,f.l,q);cam.up.copy(f.up).lerp(UP,q).normalize();cam.lookAt(C0);cam.fov=mix(f.fov,mix(54,66,k0),q);cam.updateProjectionMatrix();return;}
     const bz=me.boost>0?(me.big?1:.6):0;this.bz=(this.bz||0)+(bz-(this.bz||0))*ease(bz>(this.bz||0)?6:2.2,dt);back+=this.bz*1.5;fv+=clamp(v-.6,0,.6)*9+this.bz*11;const cs=me.s-back;
     P.frame(cs,this.cu,up,f2);P.frame(me.s+la,this.cu*.96+me.u*.04,lh,f3);P.frame(me.s,this.cu,0,fr);
     // 고리처럼 급히 휘는 길에서는 바로 앞을 본다
-    A.copy(fr.p).addScaledVector(fr.f,la).addScaledVector(fr.u,lh);const bend=clamp((1-fr.f.dot(f3.f))*5,0,.86);B.copy(f3.p).lerp(A,Math.max(.25,bend));B.addScaledVector(fr.u,-bend*3.2);
+    const bend=this.bend=(this.bend||0)+(clamp((1-fr.f.dot(f3.f))*5,0,1)-(this.bend||0))*ease(5,dt);A.copy(fr.p).addScaledVector(fr.f,la*(1-.55*bend)).addScaledVector(fr.u,lh*(1-bend));B.copy(f3.p).lerp(A,Math.max(.25,bend));fv+=bend*mix(5,15,k0);
     cam.position.copy(f2.p);cam.up.copy(f2.u).lerp(fr.u,.4).addScaledVector(fr.r,-me.vu*.0045).normalize();
     if(this.shake>0){const s=this.shake*this.shake*.28;cam.position.addScaledVector(fr.r,Math.sin(this.t*61)*s).addScaledVector(fr.u,Math.sin(this.t*47+1)*s);}
     cam.lookAt(B);cam.fov+=(fv-cam.fov)*ease(5,dt);cam.updateProjectionMatrix();
@@ -198,4 +206,5 @@ export class Race{
   get prog(){return clamp((this.me.s-13)/(this.L.finish-13),0,1);}
   dispose(){this.ctx.scene.remove(this.g);this.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();});for(const c of this.all){c.car.mat.dispose();c.car.w.dispose();}this.own.forEach(o=>o.dispose&&o.dispose());this.ctx.fx.sp.clear();}
 }
+export const RESULT=2.5; // 결승선을 지나고 결과 화면으로 넘어가는 시간(초)
 const UP=new V3(0,1,0),XA=new V3(1,0,0),ZA=new V3(0,0,1),C0=new V3(),P0=(R,c)=>R.P.at(R.P.lim,c.s);

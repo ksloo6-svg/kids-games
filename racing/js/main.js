@@ -4,7 +4,7 @@ import {createLook} from '../../common/look3d.js?v=1';
 import {loadCars,carMaterial} from './car.js';
 import {makeSky,buildWorld,texReady,tex,canvasTex,THEMES,ORDER} from './world.js';
 import {makeLevel} from './levels.js';
-import {Race} from './race.js';
+import {Race,RESULT} from './race.js';
 import {Sprites,Trails,SpeedLines,EdgeBlur} from './fx.js';
 import {play,music,ready,engine} from './sound.js';
 const KG=window.KG,$=q=>document.querySelector(q),TEST=new URLSearchParams(location.search).has('test');
@@ -25,7 +25,8 @@ const canvas=$('#c'),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(56,
 const look=createLook(THREE,{canvas,scene,shadowArea:15,minFps:42,exposure:1.17,onQuality:()=>resize()}),R=look.renderer;look.sky.visible=false;scene.remove(look.sky);
 R.setClearColor(0x000000,0);
 const sky=makeSky();scene.add(sky);
-const ctx={scene,cam,look,sky,plates:{},plate(k){return this.plates[k]||(this.plates[k]=canvasTex(256,128,(g,w,h)=>{g.setTransform(1,0,-.22,1,14,0);g.fillStyle=k===1?'#e8a400':'#10183c';g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=5;g.beginPath();g.roundRect(24,14,208,92,14);g.fill();g.stroke();g.fillStyle='#fff';g.textBaseline='middle';g.textAlign='center';g.font='italic 900 84px Num';g.fillText(k,92,66);g.font='64px Race';g.fillText('등',160,68);}));}};
+const ctx={scene,cam,look,sky,plates:{},plate(k){return this.plates[k]||(this.plates[k]=canvasTex(256,128,(g,w,h)=>{g.setTransform(1,0,-.22,1,14,0);g.fillStyle=k===1?'#e8a400':'#10183c';g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=5;g.beginPath();g.roundRect(24,14,208,92,14);g.fill();g.stroke();g.fillStyle='#fff';g.textBaseline='middle';g.textAlign='center';g.font='italic 900 84px Num';g.fillText(k,92,66);g.font='64px Race';g.fillText('등',160,68);}));},
+  goal(){return this.goalTex||(this.goalTex=canvasTex(1024,172,(g,w,h)=>{const q=h/4;for(let i=0;i<w/q;i++)for(let j=0;j<4;j++){g.fillStyle=(i+j)%2?'#10162e':'#ffffff';g.fillRect(i*q,j*q,q+1,q+1);}g.fillStyle='#e8203a';g.fillRect(w*.27,0,w*.46,h);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font='132px Race';g.fillText('도착',w/2,h*.54);}));}};
 let W=0,H=0,race=null,world=null,mode='boot',busy=false,blur=null,sx=0,t=0,gar=null;
 function resize(){const w=innerWidth,h=innerHeight;if(!w||!h)return;W=w;H=h;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(gar)gar.cam.aspect=w/h;}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,250));
@@ -79,7 +80,7 @@ function on(e,a,b){
   else if(e==='pad')play('boost',{vol:.7,rate:1.25});
   else if(e==='nitro')play('unlock',{vol:.6,rate:1.35});
   else if(e==='crash'){play('crash');}else if(e==='jump')play('jump');else if(e==='land')play('land');else if(e==='ball')play('ball');else if(e==='smash')play('smash');else if(e==='knock')play('knock');else if(e==='bump')play('knock',{vol:.5,rate:.8});else if(e==='ram')play('ram');
-  else if(e==='finish'){big(a===1?'1등!':'도착!','ko');play('win');music(null);$('#hand').hidden=true;$('#hand2').hidden=true;setTimeout2(()=>finish(a),2.9);}
+  else if(e==='finish'){big(a===1?'1등!':'도착!','ko');play('win');music(null);$('#hand').hidden=true;$('#hand2').hidden=true;setTimeout2(()=>finish(a),RESULT);}
 }
 let timers=[];const setTimeout2=(f,s)=>timers.push([t+s,f]);
 function hud(force){
