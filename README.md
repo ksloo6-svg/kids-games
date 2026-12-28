@@ -19,4 +19,5 @@
 ## 새 게임 추가
 1. `게임이름/` 폴더를 만들고 `index.html`(필요하면 아이콘·manifest) 넣기 — 경로는 모두 상대경로로
 2. 루트 `index.html`의 `.shelf`에 카드(`<a class="game" href="게임이름/">`) 추가
-3. localStorage 키는 게임마다 고유 접두사 사용(예: `snowball-`). 모든 게임이 같은 출처(ksloo6-svg.github.io)를 공유함
+3. 대표 그림: 목록에 보이는 `cover.webp`(480×480), 홈 화면용 `icon-512.png`·`icon-192.png`·`apple-touch-icon.png`(180). 네 파일 모두 같은 그림. 단색 배경에 주인공 하나, 빛을 잘 받은 3D 장난감 느낌으로 맞춘다
+4. localStorage 키는 게임마다 고유 접두사 사용(예: `snowball-`). 모든 게임이 같은 출처(ksloo6-svg.github.io)를 공유함
