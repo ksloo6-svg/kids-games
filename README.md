@@ -13,6 +13,9 @@
 - 베이비 다이노 라이더: https://ksloo6-svg.github.io/kids-games/dinorider/
 - 강아지 지키기: https://ksloo6-svg.github.io/kids-games/puppy/
 
+## 품질 기준
+새 게임을 만들거나 기존 게임을 개선할 때는 [GUIDE.md](GUIDE.md)를 먼저 읽기. 3D 화질은 `common/look3d.js`, 소리 파일과 음악은 `common/sound.js`를 쓴다.
+
 ## 새 게임 추가
 1. `게임이름/` 폴더를 만들고 `index.html`(필요하면 아이콘·manifest) 넣기 — 경로는 모두 상대경로로
 2. 루트 `index.html`의 `.shelf`에 카드(`<a class="game" href="게임이름/">`) 추가
