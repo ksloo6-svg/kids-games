@@ -4,6 +4,7 @@ import * as SV from './serve.js';
 import front,{setTrio} from './front.js';
 import {FLV,FK,unlocked,offer} from './flavors.js';
 import {KIND} from './guests.js';
+import * as CV from './cover.js';
 const {$,SND,G,HK,THREE,renderer,scene,camera,TK,clamp}=K;
 const TEST=/[?&]test/.test(location.search);
 const ld=(k,d)=>{try{const v=localStorage.getItem('icecream-'+k);return v===null?d:JSON.parse(v);}catch(e){return d;}};
@@ -39,8 +40,11 @@ maxLv=Math.max(1,ld('max',1)|0);curLv=clamp(ld('level',1)|0||1,1,maxLv);SND.setO
 const show=(id,on)=>{$(id).hidden=!on;};
 const cache={},load=n=>cache[n]||(cache[n]=import('./'+n+'.js').then(m=>m.default,e=>{delete cache[n];throw e;}));
 const wait=ms=>TEST?Promise.resolve():new Promise(r=>setTimeout(r,ms));
-async function curtain(fn){if(busy)return;busy=true;$('cur').classList.add('on');SND.curtain();await wait(360);try{await fn();}catch(e){console.error(e);say2('잠시 뒤에 다시 눌러 주세요');title();}K.render();if(!TEST)await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));$('cur').classList.remove('on');busy=false;}
-const say2=t=>K.say(t);
+// 화면을 덮고 다음 장면을 준비한 뒤 연다. 오래 걸리면(처음 여는 메뉴이거나 0.3초 넘게 기다리면) 흔들리는 아이스크림을 보여 준다
+async function curtain(fn,slow){if(busy)return;busy=true;SND.curtain();await CV.close();let t=0;if(slow)await CV.waiting(true);else if(!TEST)t=setTimeout(()=>CV.waiting(true),300);
+  try{await fn();}catch(e){console.error(e);say2('잠시 뒤에 다시 눌러 주세요');title();}
+  K.render();clearTimeout(t);if(!TEST)await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await CV.waiting(false);await CV.reveal();busy=false;}
+const say2=t=>K.say(t),opened={};
 // 바라는 것 칸은 세로 화면에서 음식을 가리지 않게 얼굴 아래로 간다
 function layout(){const l=innerWidth>innerHeight*1.15;SV.WIN.s=clamp(Math.min(innerWidth*.31,innerHeight*.17),84,132);SV.WIN.x=6;SV.WIN.y=l?58:100;const w=$('want');w.classList.toggle('col',!l);w.style.left=l?SV.WIN.x+SV.WIN.s-6+'px':SV.WIN.x+SV.WIN.s/2-28+'px';w.style.top=SV.WIN.y+SV.WIN.s*(l?.46:.97)+'px';}
 addEventListener('resize',()=>{layout();if(mode==='title')K.camStep(.016,true);});
@@ -53,8 +57,8 @@ function order(o){O=o;mode='order';free=!o.lv;document.body.className='';show('m
   if(!free){$('oPic').src='img/m-'+o.type+'.webp';$('oTxt').textContent=`${flName(o)} ${MN[o.type]} 주세요!`;const a=flIcon(o),b=icon('t'+o.top,TK[o.top]);$('oF').src=$('wF').src=a;$('oT').src=$('wT').src=b;}
   else{$('oPic').src='img/m-'+o.type+'.webp';$('oTxt').textContent=`맛있는 ${MN[o.type]} 주세요!`;}
   $('order').classList.toggle('free',free);K.openRecipe(front);K.go('order');K.camStep(.016,true);load(o.type).catch(()=>{});}
-HK.begin=()=>{if(mode!=='order'||busy)return;mode='open';curtain(async()=>{const r=await load(O.type);$('order').classList.remove('on');play(r);});};
-function play(r){mode='play';K.setWall(WALL[O.type]);HK.menu=O.type;G.want=free?null:{fl:O.fl,top:O.top,flOk:false,topOk:false};SV.toWindow();SV.WIN.on=true;for(const i of['wF','wT'])$(i).parentNode.classList.remove('ok');show('want',!free);layout();K.openRecipe(r,O);}
+HK.begin=()=>{if(mode!=='order'||busy)return;mode='open';curtain(async()=>{const r=await load(O.type);$('order').classList.remove('on');play(r);},!opened[O.type]);};
+function play(r){mode='play';opened[O.type]=1;K.setWall(WALL[O.type]);HK.menu=O.type;G.want=free?null:{fl:O.fl,top:O.top,flOk:false,topOk:false};SV.toWindow();SV.WIN.on=true;for(const i of['wF','wT'])$(i).parentNode.classList.remove('ok');show('want',!free);layout();K.openRecipe(r,O);}
 HK.steps=st=>{if(mode!=='play')return;const o=K.__R().order,i=o.indexOf(st);$('steps').innerHTML=o.map((_,j)=>`<i class="${j<i?'done':j===i?'on':''}"></i>`).join('');if(st==='done')show('want',false);else if(i>0)SV.cheer(true);};
 HK.wish=(k,id)=>{if(mode!=='play')return;const w=G.want;if(w&&w[k]===id&&!w[k+'Ok']){w[k+'Ok']=true;$(k==='fl'?'wF':'wT').parentNode.classList.add('ok');SND.chime(7);SV.cheer(true);}else if(k==='top')SV.cheer(false);};
 HK.voice=k=>ANIMALS.indexOf(k);
@@ -84,7 +88,7 @@ tap('albumOk',()=>show('album',false));
 
 // ---------- 시작 ----------
 K.setTick(dt=>{if(SV.WIN.on)SV.windowStep(dt);});
-layout();title();K.render();$('load').style.opacity=0;setTimeout(()=>$('load').remove(),500);
+layout();title();K.render();CV.waiting(false).then(CV.reveal);
 if(!TEST){K.run(true);setTimeout(async()=>{for(const m of MENU)try{await load(m);await wait(500);}catch(e){}},1500);}
-window.__g={start,order,makeOrder,load,play,takePhoto,icon,title,HK,SV,get O(){return O;},get mode(){return mode;},open:async(m,o)=>{const r=await load(m);order(Object.assign({lv:3,type:m,animal:'bear',top:TOPS[m][1],fl:m==='bingsu'?'s1':'straw'},m==='bingsu'?{}:{flavors:offer(FN[m],'straw',9,rng(3))},o||{}));mode='open';play(r);return m;}};
+window.__g={CV,start,order,makeOrder,load,play,takePhoto,icon,title,HK,SV,get O(){return O;},get mode(){return mode;},open:async(m,o)=>{const r=await load(m);order(Object.assign({lv:3,type:m,animal:'bear',top:TOPS[m][1],fl:m==='bingsu'?'s1':'straw'},m==='bingsu'?{}:{flavors:offer(FN[m],'straw',9,rng(3))},o||{}));mode='open';play(r);return m;}};
 window.__ready=1;

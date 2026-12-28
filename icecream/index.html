@@ -17,12 +17,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap">
 <!-- js 파일을 고치면 아래 v= 숫자를 모두 하나 올린다 (예전 파일이 폰에 남아 섞이지 않게) -->
-<script type="importmap">{"imports":{"./js/album2d.js":"./js/album2d.js?v=1","./js/bar.js":"./js/bar.js?v=1","./js/bingsu.js":"./js/bingsu.js?v=1","./js/cone.js":"./js/cone.js?v=1","./js/cup.js":"./js/cup.js?v=1","./js/deco.js":"./js/deco.js?v=1","./js/flavors.js":"./js/flavors.js?v=1","./js/front.js":"./js/front.js?v=1","./js/guests.js":"./js/guests.js?v=1","./js/kit.js":"./js/kit.js?v=1","./js/serve.js":"./js/serve.js?v=1","./js/shake.js":"./js/shake.js?v=1","./js/sound.js":"./js/sound.js?v=1"}}</script>
+<script type="importmap">{"imports":{"./js/album2d.js":"./js/album2d.js?v=2","./js/bar.js":"./js/bar.js?v=2","./js/bingsu.js":"./js/bingsu.js?v=2","./js/cone.js":"./js/cone.js?v=2","./js/cover.js":"./js/cover.js?v=2","./js/cup.js":"./js/cup.js?v=2","./js/deco.js":"./js/deco.js?v=2","./js/flavors.js":"./js/flavors.js?v=2","./js/front.js":"./js/front.js?v=2","./js/guests.js":"./js/guests.js?v=2","./js/kit.js":"./js/kit.js?v=2","./js/serve.js":"./js/serve.js?v=2","./js/shake.js":"./js/shake.js?v=2","./js/sound.js":"./js/sound.js?v=2"}}</script>
 <link rel="modulepreload" href="./three.module.min.js">
-<link rel="modulepreload" href="./js/kit.js?v=1">
+<link rel="modulepreload" href="./js/kit.js?v=2">
 <style>
 /* 화면 구성: 캔버스 하나(#c)에 3D 가게를 그리고, 그 위에 말풍선·단추·첫 화면·결과 카드를 HTML로 얹는다. */
-:root{color-scheme:light;--ink:#6b3a4a;--pink:#ff6fa3;--deep:#c93a72;--line:#ffc6da;
+:root{color-scheme:light;--cover:#fbdcdb;--rim:#fff0ec;--ink:#6b3a4a;--pink:#ff6fa3;--deep:#c93a72;--line:#ffc6da;
  --display:"Black Han Sans","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--body:"Jua","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;--emoji:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden;background:#ffe3ec;color:var(--ink);font-family:var(--body);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
@@ -88,9 +88,17 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5}
 #flash.on{animation:flash .55s ease-out}
 @keyframes flash{0%{opacity:0}12%{opacity:.95}100%{opacity:0}}
-/* 장면이 바뀔 때 내려오는 차양 */
-#cur{position:fixed;left:0;right:0;top:-8vh;height:112vh;z-index:8;pointer-events:none;transform:translateY(-104%);transition:transform .34s cubic-bezier(.6,0,.4,1);background:repeating-linear-gradient(90deg,#ff9cc0 0 34px,#fff1f5 34px 68px);box-shadow:inset 0 -14px 0 rgba(200,60,115,.18)}
-#cur.on{transform:none;pointer-events:auto}
+/* 장면이 바뀔 때: 연한 크림색이 동그랗게 닫혔다 열린다 (js/cover.js) */
+#cur{position:fixed;inset:0;z-index:9;visibility:hidden;pointer-events:none;transition:opacity .28s}
+#cur.on{visibility:visible;pointer-events:auto}
+#cur.full{background:var(--cover)}
+#iris{position:absolute;inset:0;width:100%;height:100%;display:block}
+#wait{position:absolute;left:0;right:0;top:48%;transform:translateY(-50%);text-align:center;opacity:0;transition:opacity .22s;color:#9c4766;font-size:22px}
+#cur.wait #wait{opacity:1}
+#wait div{width:120px;height:150px;margin:0 auto;transform-origin:50% 96%;will-change:transform;animation:rock 2.6s ease-in-out infinite}
+#wait svg{display:block;width:100%;height:100%}
+#waitTxt{margin:12px 0 0;min-height:1.3em}
+@keyframes rock{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
 /* 겹쳐 뜨는 화면 */
 .overlay{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--top) + 16px) 16px calc(var(--bot) + 16px)}
 .dim{background:rgba(90,40,60,.38);z-index:7}
@@ -129,8 +137,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .help p{font-size:19px;margin:6px 0;text-align:left;line-height:1.35;display:flex;gap:10px}
 .help .em{font-family:var(--emoji)}
 .help .note{font-size:16px;color:#94687a;display:block}
-#load{z-index:9;position:fixed;inset:0;display:grid;place-items:center;background:#ffe3ec;color:var(--deep);font-size:24px;text-align:center;transition:opacity .5s;padding:20px;pointer-events:none}
-@media (prefers-reduced-motion:reduce){#tl svg,#tr svg,#ok.on,.card{animation:none}}
+@media (prefers-reduced-motion:reduce){#tl svg,#tr svg,#ok.on,.card,#wait div{animation:none}}
 </style>
 </head>
 <body class="t">
@@ -194,9 +201,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <button id="albumOk">닫기</button>
 </div></div>
 
-<div id="cur"></div>
-<div id="load">가게 문을 여는 중</div>
+<div id="cur" class="on full wait"><canvas id="iris"></canvas><div id="wait"><div><svg viewBox="0 0 120 150" aria-hidden="true">
+  <path d="M31 72h58L64 142q-4 7-8 0z" fill="#f0c48c"/><path d="M42 72l27 56M60 72l14 40M78 72L51 128M60 72L46 112" stroke="#e2ac6c" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M60 10c22 0 38 16 38 38 0 8 3 12 3 18 0 8-9 11-15 6-5 8-15 8-20 1-5 7-14 7-18 0-6 6-16 5-19-2-6 3-12-1-10-8 1-5 3-9 3-15 0-22 16-38 38-38z" fill="#ffa9c4"/><path d="M36 38c3-9 9-14 17-16" stroke="#ffd3e0" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M42 48q5 5 10 0M68 48q5 5 10 0M55 56q5 5 10 0" stroke="#8f3d5b" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="39" cy="57" r="4.5" fill="#ff86aa"/><circle cx="81" cy="57" r="4.5" fill="#ff86aa"/>
+</svg></div><p id="waitTxt">가게 문을 여는 중</p></div></div>
 <script>/* 🎮 게임 목록 버튼 (common/kids.js) */KG.home(document.querySelector('.corner.l'),null,'round');</script>
-<script type="module" src="./js/main.js?v=1"></script>
+<script type="module" src="./js/main.js?v=2"></script>
 </body>
 </html>

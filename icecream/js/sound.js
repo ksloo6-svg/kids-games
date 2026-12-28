@@ -71,4 +71,4 @@ export function burp(){for(let i=0;i<9;i++)tone(120+R(-14,14)-i*3,.2,.05,{type:'
 export function brr(){for(let i=0;i<14;i++)tone(R(1500,2100),.025,.05,{at:i*.07});for(let i=0;i<10;i++)tone(330,.08,.03,{type:'triangle',at:i*.07,rev:0});}
 export function camera(){grain(5200,1.5,.5,.03);grain(2600,1.2,.45,.05,.07);tone(1900,.05,.04,{at:.01});}
 export function hello(k){const f=[523,660,784,587,494,698,440,392][k%8];tone(f,.16,.13,{to:f*1.25,sl:.1});tone(f*1.35,.15,.16,{to:f*1.1,sl:.14,at:.15});}
-export function curtain(){grain(900,.7,.22,.3);}
+export function curtain(){grain(520,.5,.1,.42);}
