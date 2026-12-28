@@ -172,7 +172,7 @@ def roundpoly(pts,r,k=5):
         a,b,c=P[i-1],P[i],P[(i+1)%n]; la,lc=np.linalg.norm(a-b),np.linalg.norm(c-b); q=min(r,la*.45,lc*.45); u=b+(a-b)/la*q; w=b+(c-b)/lc*q
         for t in np.linspace(0,1,k): out.append((1-t)**2*u+2*t*(1-t)*b+t*t*w)
     return np.array(out)
-def decal(f,pts,proj,r=.05,lift=.004,step=.07,start=1.3,side=1,grow=0):
+def decal(f,pts,proj,r=.05,lift=.004,step=.07,start=1.3,side=1,grow=0,ring=0):
     """2D 다각형을 표면에 붙인 조각 (창문·전조등·줄무늬). 테두리가 매끈하다"""
     from scipy.spatial import Delaunay
     B=roundpoly(inset(pts,-grow) if grow else pts,r+grow); E=[]
@@ -181,7 +181,13 @@ def decal(f,pts,proj,r=.05,lift=.004,step=.07,start=1.3,side=1,grow=0):
     E=np.array(E); lo,hi=E.min(0),E.max(0); gx=np.arange(lo[0]+step*.5,hi[0],step); gy=np.arange(lo[1]+step*.5,hi[1],step*.87)
     G=np.array([(x+(step*.5 if j%2 else 0),y) for j,y in enumerate(gy) for x in gx]); 
     if len(G): G=G[poly2(G[:,0],G[:,1],E)<-step*.35]
-    Q=np.vstack([E,G]) if len(G) else E; T=Delaunay(Q).simplices; c=Q[T].mean(1); T=T[poly2(c[:,0],c[:,1],E)<1e-4]
+    if ring: # 가운데가 빈 테: 유리 밑으로 ring만큼만 들어간다
+        I=roundpoly(inset(pts,ring),max(.01,r-ring)); K=[]
+        for a,b in zip(I,np.roll(I,-1,0)): n=max(1,int(np.ceil(np.linalg.norm(b-a)/step))); K+=[a+(b-a)*i/n for i in range(n)]
+        I=np.array(K); G=G[poly2(G[:,0],G[:,1],I)>step*.3] if len(G) else G; E0=E; E=np.vstack([E,I])
+    Q=np.vstack([E,G]) if len(G) else E; T=Delaunay(Q).simplices; c=Q[T].mean(1)
+    if ring: T=T[(poly2(c[:,0],c[:,1],E0)<1e-4)&(poly2(c[:,0],c[:,1],I)>-1e-4)]
+    else: T=T[poly2(c[:,0],c[:,1],E)<1e-4]
     V,N=cast(f,Q,proj,start,side); V=V+N*lift; fn=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]])
     T=np.where(((fn*N[T[:,0]]).sum(1)<0)[:,None],T[:,::-1],T); return V,T.astype(np.int64),N
 

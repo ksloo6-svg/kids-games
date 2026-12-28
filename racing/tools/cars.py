@@ -61,7 +61,7 @@ class Car:
         G=dict(rough=.06,metal=.3); K=dict(rough=.5)
         for q,proj in[(q,'side') for q in c['side']]+[(c['front'],'front'),(c['back'],'rear')]:
             for grow,lift,col,mt in((.018,.008,BLACK,K),(0,.012,p.get('glass',GLASS),G)):
-                m=decal(s.cabin,q,proj,c.get('r',.07),lift,.085,grow=grow); parts.append((m,col,mt))
+                m=decal(s.cabin,q,proj,c.get('r',.07),lift,.085,grow=grow,ring=.03 if grow else 0); parts.append((m,col,mt))
                 if proj=='side': parts.append((s.m.mirror(m),col,mt))
         for q in p.get('decal',[]):
             base=s.cabin if q.get('on')=='cab' else body

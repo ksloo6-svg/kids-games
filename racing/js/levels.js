@@ -37,7 +37,9 @@ class Maker{
   hill(){const s=this.n;this.road(74,{pitch:t=>9*Math.sin(t*Math.PI*2),cliff:.7});this.coins(s+16,6,-2.6,-2.6);this.coins(s+42,6,2.6,2.6);}
   drop(){const s=this.n;this.road(90,{pitch:t=>-15*Math.sin(t*Math.PI),cliff:.6});this.coins(s+20,12,0,0,{gap:4.4,wave:2.4});}
   done(){
-    const P=this.P.build(0),L={lv:this.lv,theme:this.theme,P,items:this.it.filter(o=>o.s<this.end-6),arches:this.arches,noWall:this.noWall,gate:GATE,finish:this.end};
+    const P=this.P.build(0);
+    for(const f of[.33,.68]){for(let s=Math.round(this.end*f);s<this.end-80;s+=6){const near=this.it.some(o=>o.t!=='coin'&&o.t!=='air'&&Math.abs(o.s-s)<20);if(P.kind[s]===ROAD&&P.kind[s+12]===ROAD&&P.kind[s-12]===ROAD&&Math.abs(P.uy[s]-1)<.25&&!near){this.add('nitro',s,this.r()<.5?-2.6:2.6);this.it=this.it.filter(o=>o.t!=='coin'||Math.abs(o.s-s)>4);break;}}}
+    const L={lv:this.lv,theme:this.theme,P,items:this.it.filter(o=>o.s<this.end-6),arches:this.arches,noWall:this.noWall,gate:GATE,finish:this.end};
     return L;
   }
 }

@@ -13,9 +13,9 @@ export function carMaterial(T,wheel){
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=vM.x;')
       .replace('#include <metalnessmap_fragment>','float metalnessFactor=vM.y;')
       .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=base*vM.z*(3.2+uBrake*3.)*uGlow;')
-      .replace('#include <opaque_fragment>','outgoingLight*=mix(1.,vC.a,.85);float fr=pow(1.-saturate(dot(normalize(vViewPosition),normal)),3.5);outgoingLight+=fr*uRim*vC.a*step(vM.z,.01)*step(vM.x,.4);if(vM.x<.36&&vM.z<.01){float ry=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix).y;outgoingLight+=uSkyR*(.10+.9*fr)*(smoothstep(.02,.30,ry)*(1.-.45*smoothstep(.45,1.,ry)))*vC.a;}outgoingLight+=vec3(uFlash);\n#include <opaque_fragment>');
+      .replace('#include <opaque_fragment>','outgoingLight*=mix(1.,vC.a,.85);{vec3 tn=pk>1.5?uPaint2:uPaint;tn/=max(max(tn.r,tn.g),max(tn.b,.02));outgoingLight*=mix(vec3(1.),tn,.62*step(.5,pk)*step(vM.z,.01));}float fr=pow(1.-saturate(dot(normalize(vViewPosition),normal)),3.5);outgoingLight+=fr*uRim*vC.a*step(vM.z,.01)*step(vM.x,.4);if(vM.x<.36&&vM.z<.01){float ry=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix).y;outgoingLight+=uSkyR*(.10+.9*fr)*(smoothstep(.02,.30,ry)*(1.-.45*smoothstep(.45,1.,ry)))*vC.a;}outgoingLight+=vec3(uFlash);\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey=()=>'car2';
+  m.customProgramCacheKey=()=>'car3';
   return m;
 }
 export async function loadCars(T,url){
