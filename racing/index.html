@@ -39,6 +39,7 @@ canvas{display:block;width:100%;height:100%}
 #bar{height:1.35em;background:rgba(12,22,58,.66);transform:skewX(-14deg);border-radius:.25em;padding:.22em;position:relative}
 #bar i{display:block;height:100%;width:0;background:linear-gradient(#5dff52,#12d818);border-radius:.14em;box-shadow:0 0 .6em rgba(60,255,60,.5)}
 #bar:after{content:"";position:absolute;right:.25em;top:.22em;bottom:.22em;width:.9em;background:conic-gradient(#fff 25%,#10183c 0 50%,#fff 0 75%,#10183c 0) 0 0/.45em .45em}
+@media(orientation:portrait){#prog{width:9.6em}}
 /* 속도 */
 #spd{position:absolute;right:calc(.8em + var(--sr));top:calc(.7em + var(--st));text-align:right;width:6.1em;height:4.6em}
 #spd svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
@@ -95,6 +96,7 @@ canvas{display:block;width:100%;height:100%}
 #purse{position:absolute;right:calc(.8em + var(--sr));top:calc(.8em + var(--st));display:flex;align-items:center;gap:.3em;background:rgba(12,22,58,.62);border-radius:2em;padding:.25em .95em .25em .3em}
 #purse img{width:2em;height:2em}#purse b{font:900 italic 1.5em Num}
 /* 차고 */
+#gback{position:absolute;left:calc(.8em + var(--sl));top:calc(.8em + var(--st));width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 4px 0 rgba(10,30,100,.4)}#gback svg{position:absolute;inset:11px;width:22px;height:22px}
 #garage{display:block}
 #gname{position:absolute;left:0;right:0;top:calc(1em + var(--st));text-align:center;font-size:2.3em;transform:skewX(-8deg);text-shadow:0 .08em 0 rgba(8,24,90,.7)}
 .side{position:absolute;top:36%;width:4em;height:4em}.side.l{left:calc(.8em + var(--sl))}.side.r{right:calc(.8em + var(--sr))}
@@ -104,7 +106,7 @@ canvas{display:block;width:100%;height:100%}
 .up{width:7.4em;height:7.1em;border-radius:1.1em;background:linear-gradient(#2b56d8,#17338f);box-shadow:0 .3em 0 #0c1f60,inset 0 .12em 0 rgba(255,255,255,.3);display:flex;flex-direction:column;align-items:center;padding:.45em .4em}
 .up svg{width:2.5em;height:2.5em}.up span{font-size:1.05em;line-height:1.1}.up .pips{display:flex;gap:.16em;margin:.22em 0 .25em}.up .pips i{width:.5em;height:.5em;border-radius:.12em;background:rgba(255,255,255,.22);transform:skewX(-10deg)}.up .pips i.on{background:#5dff52}
 .up .pr{display:flex;align-items:center;gap:.2em;background:linear-gradient(#ffdf3a,#ff9f12);color:#5b2500;border-radius:1em;padding:0 .7em 0 .25em;height:1.65em}.up .pr img{width:1.3em;height:1.3em}.up .pr b{font:900 italic 1.1em Num}.up.no{filter:saturate(.35) brightness(.8)}
-#lock{position:absolute;left:0;right:0;bottom:calc(9.5em + var(--sb));text-align:center;font-size:1.5em}
+#lock{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8.6em + var(--sb));text-align:center;font-size:1.35em;white-space:nowrap;background:rgba(10,20,70,.72);border-radius:1em;padding:.7em 1.3em .9em}#lock svg{width:2.2em;height:2.4em;display:block;margin:0 auto .25em}
 #lock .pb{width:13em;height:1.5em;margin:.5em auto 0;border-radius:.4em;background:rgba(12,22,58,.66);padding:.22em;transform:skewX(-12deg)}#lock .pb i{display:block;height:100%;border-radius:.25em;background:linear-gradient(#ffdf3a,#ff9a10)}
 #pick{bottom:calc(1.7em + var(--sb))}
 /* 결과 */
@@ -118,13 +120,13 @@ canvas{display:block;width:100%;height:100%}
 #newbox .tx{flex:1;text-align:left}#newbox .tx span{font-size:1.15em}#newbox .pb{height:1.15em;border-radius:.3em;background:rgba(255,255,255,.18);padding:.17em;transform:skewX(-12deg);margin-top:.35em}#newbox .pb i{display:block;height:100%;width:var(--p,0%);border-radius:.18em;background:linear-gradient(#ffdf3a,#ff9a10);transition:width 1s .5s}
 #rs .rowb{display:flex;justify-content:center;gap:1em;align-items:center}.re{width:4.4em;height:4.4em;border-radius:1.3em;background:linear-gradient(#5cc4ff,#1572f0);box-shadow:0 .36em 0 #0a3fa0,inset 0 .15em 0 rgba(255,255,255,.6)}.re svg{width:2.6em;height:2.6em;display:block;margin:auto}
 /* 새 차 */
-#newcar{background:radial-gradient(circle at 50% 42%,rgba(70,130,255,.25),rgba(8,18,90,.86) 70%)}
+#newcar{background:radial-gradient(circle at 50% 50%,transparent 38%,rgba(8,18,90,.6) 92%)}
 #newcar h2{position:absolute;left:0;right:0;top:calc(12% + var(--st));text-align:center;font-weight:400;font-size:3.6em;transform:skewX(-8deg) rotate(-3deg);color:#ffd21f;-webkit-text-stroke:.1em #0c2a8c;paint-order:stroke fill;animation:cu .6s cubic-bezier(.2,1.6,.4,1) both}
-#newcar p{position:absolute;left:0;right:0;bottom:calc(9.4em + var(--sb));text-align:center;font-size:2.3em}
+#newcar p{position:absolute;left:0;right:0;bottom:calc(5.5em + var(--sb));text-shadow:0 .06em 0 rgba(8,24,90,.8);text-align:center;font-size:2.3em}
 #cover{position:fixed;inset:0;background:#1b46d8;display:grid;place-items:center;transition:opacity .35s;z-index:9}#cover.off{opacity:0;pointer-events:none}
 #cover .w{width:92px;height:92px;border-radius:50%;background:radial-gradient(#c9d6f2 0 17%,#2c364e 18% 24%,#dfe8fb 25% 46%,#1a2033 47% 68%,transparent 69%),conic-gradient(#dfe8fb 0 8%,#8fa3cc 0 20%,#dfe8fb 0 28%,#8fa3cc 0 40%,#dfe8fb 0 48%,#8fa3cc 0 60%,#dfe8fb 0 68%,#8fa3cc 0 80%,#dfe8fb 0 88%,#8fa3cc 0);animation:sp .7s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 @media(orientation:landscape){#logo{top:calc(1.4em + var(--st))}#logo b{font-size:3.7em}#lvrow{left:calc(1.6em + var(--sl));right:auto;bottom:calc(2.6em + var(--sb))}#gorow{right:calc(1.8em + var(--sr));left:auto}#turbo{bottom:calc(2.6em + var(--sb))}#rs{width:min(46em,94vw);display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:2em}#rs .cup{grid-row:1/3;height:12em;justify-self:center}#rs h1{align-self:end}#newbox{grid-column:1}#rs .rowb{grid-column:2}
- #cols{bottom:calc(8.7em + var(--sb));left:auto;right:calc(1.6em + var(--sr));width:15em;flex-wrap:wrap;bottom:calc(17em + var(--sb))}#ups{left:calc(1.4em + var(--sl));right:auto;flex-direction:column;bottom:calc(1.6em + var(--sb));gap:.6em}.up{height:auto;width:11.5em;display:grid;grid-template-columns:2.6em 1fr;column-gap:.5em;justify-items:start;padding:.4em .7em}.up svg{grid-row:1/4}#pick{left:auto;right:calc(1.8em + var(--sr))}.side.l{left:calc(15em + var(--sl))}.side.r{right:calc(18em + var(--sr))}#garage #tools2{left:calc(.8em + var(--sl))}}
+ #cols{bottom:calc(8.7em + var(--sb));left:auto;right:calc(1.6em + var(--sr));width:15em;flex-wrap:wrap;bottom:calc(17em + var(--sb))}#ups{left:calc(1.4em + var(--sl));right:auto;flex-direction:column;bottom:calc(1.6em + var(--sb));gap:.6em}.up{height:auto;width:11.5em;display:grid;grid-template-columns:2.6em 1fr;column-gap:.5em;justify-items:start;padding:.4em .7em}.up svg{grid-row:1/4}#pick{left:auto;right:calc(1.8em + var(--sr))}.side.l{left:calc(15em + var(--sl))}.side.r{right:calc(18em + var(--sr))}#lock{bottom:calc(.7em + var(--sb));padding:.45em 1.2em .7em}#lock svg{display:inline-block;height:1.5em;width:1.4em;vertical-align:middle;margin:0 .4em 0 0}#newcar h2{top:calc(.5em + var(--st))}#newcar p{right:auto;width:30%;bottom:auto;top:44%;font-size:2.8em;width:34%}}
 </style>
 </head>
 <body>
@@ -147,10 +149,11 @@ canvas{display:block;width:100%;height:100%}
   <div class="row" id="gorow"><button class="btn sq" id="togar"><img alt=""><span>차고</span></button><button class="btn go" id="go"><b>출발</b></button></div>
 </div>
 <div class="ui" id="garage" hidden>
+  <button class="btn" id="gback" aria-label="닫기"><svg viewBox="0 0 22 22"><path d="M3 3l16 16M19 3L3 19" stroke="#1b55e8" stroke-width="5" stroke-linecap="round"/></svg></button>
   <div id="gname"></div>
   <button class="btn arr l side" id="cpl" aria-label="앞 차"></button><button class="btn arr side r" id="cpr" aria-label="다음 차"></button>
   <div class="row" id="cols"></div><div class="row" id="ups"></div>
-  <div id="lock" hidden>달리면 열려요<div class="pb"><i></i></div></div>
+  <div id="lock" hidden><svg viewBox="0 0 22 24"><path d="M6 11V7.5a5 5 0 0 1 10 0V11" fill="none" stroke="#dbe6ff" stroke-width="3"/><rect x="2.5" y="10" width="17" height="12.5" rx="3" fill="#ffd21f"/><circle cx="11" cy="15.4" r="2" fill="#6b2a00"/><path d="M11 15.4v3.6" stroke="#6b2a00" stroke-width="2" stroke-linecap="round"/></svg>달리면 열려요<div class="pb"><i></i></div></div>
   <div class="row" id="pick"><button class="btn go" id="pickb"><b>좋아</b></button></div>
 </div>
 <div class="ui" id="result" hidden><div id="rs"><img class="cup" alt=""><h1><b>1</b><i>등!</i></h1><div><span class="earn"><img alt=""><b>0</b></span></div><div id="newbox"><div class="car"><img class="sh" alt=""><img class="cv" alt=""></div><div class="tx"><span>새 차</span><div class="pb"><i></i></div></div></div><div class="rowb"><button class="btn re" id="again" aria-label="다시"><svg viewBox="0 0 40 40"><path d="M32 20a12 12 0 1 1-4-9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M30 2v11H19z" fill="#fff"/></svg></button><button class="btn go" id="next"><b>다음</b></button></div></div></div>

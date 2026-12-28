@@ -6,7 +6,7 @@ import {makeSky,buildWorld,texReady,tex,canvasTex,THEMES,ORDER} from './world.js
 import {makeLevel} from './levels.js';
 import {Race} from './race.js';
 import {Sprites,Trails,SpeedLines,EdgeBlur} from './fx.js';
-import {play,music,engine} from './sound.js';
+import {play,music,ready,engine} from './sound.js';
 const KG=window.KG,$=q=>document.querySelector(q),TEST=new URLSearchParams(location.search).has('test');
 
 // ---------- 자동차 정보 ----------
@@ -57,14 +57,14 @@ async function open(lv,to='menu'){
 }
 function newRace(L){const n=S.car;race=new Race(ctx,world,L,{car:{name:n,color:colorOf(n),exh:EXH[n]},up:S.up,on});}
 function show(m){
-  mode=m;for(const [id,k] of[['hud','race'],['menu','menu'],['garage','garage'],['result','result'],['newcar','newcar']])$('#'+id).hidden=m!==k;
+  mode=m;if(m!=='race')$('#big').innerHTML='';for(const [id,k] of[['hud','race'],['menu','menu'],['garage','garage'],['result','result'],['newcar','newcar']])$('#'+id).hidden=m!==k;
   if(m==='menu'){$('#lvbox b').textContent='레벨 '+S.lv;$('#lvbox span').textContent=THEMES[ORDER[(S.lv-1)%5]].name;$('#lvl').disabled=S.lv<=1;$('#lvr').disabled=S.lv>=S.max;$('#togar img').src=pics['car-'+S.car];$('#togar').classList.toggle('dot',!!S.fresh||UPS.some(u=>S.up[u[0]]<10&&S.coins>=price(u[0])));purse();music('menu',.30);}
   if(m==='garage')music('menu',.30);
   if(m==='race'){$('#plv').textContent='레벨 '+S.lv;$('#coin b').textContent=0;hud(true);}
 }
 const purse=()=>{$('#purse b').textContent=S.coins;};
-function start(){if(mode!=='menu'||busy)return;show('race');race.begin();music(null);fullscreen();}
-function fullscreen(){} // 주소창은 홈 화면에 추가하면 사라진다
+function start(){if(mode!=='menu'||busy)return;show('race');race.begin();music(null);ready(song());}
+const song=()=>S.lv%2?'race1':'race2';
 async function again(lv,to){cover(true);await wait(340);if(lv===S.lv&&race){const L=race.L;race.dispose();const L2=makeLevel(lv);race.L=L2;/* 길은 그대로 두고 물건만 다시 */newRace(L2);show('menu');step(1/60);render();cover(false);if(to==='race')start();}else open(lv,to);}
 
 // ---------- 경주 중 일어난 일 ----------
@@ -72,10 +72,10 @@ const big=(h,c='')=>{$('#big').innerHTML=`<b class="${c}">${h}</b>`;};
 let handT=0,turboHint=false,lastUp=0;
 function on(e,a,b){
   if(e==='count'){big(a);play('beep',{rate:1+(3-a)*.06});}
-  else if(e==='go'){big('출발!','ko');play('go');music(S.lv%2?'race1':'race2',.30);handT=0;$('#hand').hidden=false;$('#hand').style.opacity=1;}
-  else if(e==='rank'){const r=$('#rank');r.querySelector('b').textContent=a;r.className=a===1?'r1':a>=5?'low':'';if(b&&race.phase==='run'){void r.offsetWidth;r.classList.add('pop');if(t-lastUp>.4){lastUp=t;play('up',{vol:.55,rate:1.3-a*.06});}if(a===1&&race.go>4)big('1등!','yel');}}
+  else if(e==='go'){big('출발!','ko');play('go');music(song(),.30);handT=0;$('#hand').hidden=false;$('#hand').style.opacity=1;}
+  else if(e==='rank'){const r=$('#rank');r.querySelector('b').textContent=a;r.className=a===1?'r1':a>=5?'low':'';if(b&&race.phase==='run'){void r.offsetWidth;r.classList.add('pop');if(t-lastUp>.4){lastUp=t;play('up',{vol:.55,rate:1.3-a*.06});}if(a===1&&race.first&&race.go>4)big('1등!','yel');}}
   else if(e==='coin'){$('#coin b').textContent=a;const c=$('#coin');c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop');play('coin',{vol:.5,rate:1+(a%8)*.045});}
-  else if(e==='turbo'){play('boost');big('터보!','yel');$('#hand2').hidden=true;S.seen|=2;}
+  else if(e==='turbo'){play('boost');if((S.tn=(S.tn||0)+1)<=3)big('터보!','yel');$('#hand2').hidden=true;S.seen|=2;}
   else if(e==='pad')play('boost',{vol:.7,rate:1.25});
   else if(e==='nitro')play('unlock',{vol:.6,rate:1.35});
   else if(e==='crash'){play('crash');}else if(e==='jump')play('jump');else if(e==='land')play('land');else if(e==='ball')play('ball');else if(e==='smash')play('smash');else if(e==='knock')play('knock');else if(e==='bump')play('knock',{vol:.5,rate:.8});else if(e==='ram')play('ram');
@@ -123,7 +123,7 @@ function garUI(){
 const gname2=()=>{$('#gname').innerHTML=`${CARS[gar.i][1]} <span style="display:inline-flex;vertical-align:.12em;align-items:center;gap:.2em;background:rgba(12,22,58,.55);border-radius:1em;padding:.05em .5em .05em .15em;font-size:.62em"><img src="${pics.coin}" style="width:1.3em" alt=""><b class="num">${S.coins}</b></span>`;};
 function garStep(dt){
   gar.a+=dt*.55;gar.pop=Math.min(1,gar.pop+dt*2.6);const q=gar.pop,k=q<1?1+Math.sin(q*Math.PI*2.2)*.12*(1-q):1;gar.turn.rotation.y=gar.a;gar.turn.scale.setScalar(k);gar.car.wheels(0,Math.sin(gar.a)*.3);gar.ray.material.uniforms.t.value+=dt;gar.glow=Math.max(0,(gar.glow||0)-dt*2);gar.car.mat.userData.u.uFlash.value=gar.glow*.35;
-  const por=cam.aspect<1,c=gar.cam;c.aspect=cam.aspect;c.fov=por?44:34;const d=por?9.6:9.4;c.position.set(0,por?3.3:2.9,d);c.lookAt(0,por?(mode==='newcar'?.7:-.55):(mode==='newcar'?.5:.35),0);c.updateProjectionMatrix();
+  const por=cam.aspect<1,c=gar.cam;c.aspect=cam.aspect;c.fov=por?44:34;const d=por?Math.max(9.6,2.75/(Math.tan(22*Math.PI/180)*c.aspect)):9.4;c.position.set(0,por?d*.34:2.9,d);c.lookAt(0,por?(mode==='newcar'?.7:-.55):(mode==='newcar'?.5:.35),0);c.updateProjectionMatrix();
 }
 
 // ---------- 매 프레임 ----------
@@ -155,6 +155,7 @@ addEventListener('keyup',e=>{if((e.key==='ArrowLeft'&&keys<0)||(e.key==='ArrowRi
 const tap=(q,f)=>$(q).addEventListener('click',()=>{play('click');f();});
 tap('#go',start);tap('#togar',garage);tap('#lvl',()=>S.lv>1&&open(S.lv-1));tap('#lvr',()=>S.lv<S.max&&open(S.lv+1));tap('#pause',()=>{timers=[];again(S.lv);});
 tap('#again',()=>again(S.lv,'race'));tap('#next',goNext);tap('#cpl',()=>{gar.i=Math.max(0,gar.i-1);setCar(CARS[gar.i][0]);garUI();});tap('#cpr',()=>{gar.i=Math.min(CARS.length-1,gar.i+1);setCar(CARS[gar.i][0]);garUI();});
+tap('#gback',()=>{shotCar(S.car);again(S.lv);});
 tap('#pickb',()=>{const n=CARS[gar.i][0],ch=S.car!==n||gar.painted;S.car=n;save();shotCar(n);again(S.lv);});
 tap('#takeb',()=>{S.car=S.fresh||S.car;S.fresh=0;save();S.lv++;open(S.lv);});
 KG.home($('#tools'));$('#tools').append(KG.soundButton());

@@ -4,7 +4,7 @@ import {ORDER,rng} from './world.js';
 export const START=16,GATE=50;
 
 class Maker{
-  constructor(lv,seed){this.lv=lv;this.P=new Path();this.r=rng(seed);this.it=[];this.arches=[];this.noWall=[];this.H=0;this.hard=Math.min(1,(lv-1)/14);this.theme=ORDER[(lv-1)%ORDER.length];}
+  constructor(lv,seed){this.lv=lv;this.P=new Path();this.r=rng(seed);this.it=[];this.arches=[];this.noWall=[];this.loops=[];this.H=0;this.hard=Math.min(1,(lv-1)/14);this.theme=ORDER[(lv-1)%ORDER.length];}
   get n(){return this.P.n;}
   road(len,o={}){this.H+=o.turn||0;return this.P.add(len,o);}
   add(t,s,u,o){this.it.push(Object.assign({t,s,u,h:0},o||{}));return this;}
@@ -28,7 +28,7 @@ class Maker{
     const up=o.up||13,air=o.air||44,s=this.n;this.noWall.push([s-10,s+air+60]);this.road(26,{pitch:t=>up*Math.min(1,t*1.5),ap:0,drop:o.drop||0});this.pad(this.n-13,0);
     const a=this.n;this.road(air,{kind:AIR,pitch:t=>up+5-(up*2+12)*t,ap:0,drop:o.drop||0});this.road(34,{pitch:t=>-(up-2)*(1-t)*(1-t),ap:0,drop:o.drop||0});this.coins(a+4,8,0,0,{gap:(air-8)/7,h:.7});this.add('air',a,0,{len:air});return a;
   }
-  loop(){const s=this.n,d=this.r()<.5?-1:1;this.noWall.push([s-24,s+130]);this.pad(s-16,0);this.road(22,{ap:0});this.road(94,{loop:360,drift:d*17.5,ap:0,bank:0});this.road(20,{ap:0});this.coins(s+34,12,0,0,{gap:6.2});return s;}
+  loop(){const s=this.n,d=this.r()<.5?-1:1;this.noWall.push([s-24,s+130]);this.loops.push([s-60,s+200]);this.pad(s-16,0);this.road(22,{ap:0});this.road(94,{loop:360,drift:d*17.5,ap:0,bank:0});this.road(20,{ap:0});this.coins(s+34,12,0,0,{gap:6.2});return s;}
   drums(n=3,kind='drum'){const s=this.n;this.road(40+n*30,{pitch:kind==='log'?2.2:0,cliff:.6});for(let i=0;i<n;i++){const u=[-3.9,0,3.9][this.r(0,3)|0];this.add(kind,s+40+i*30,u,{dir:-1});const o=u<=0?3.6:-3.6;this.coins(s+34+i*30,4,o,o);}}
   hammers(n=3){const s=this.n;this.road(34+n*30,{cliff:.9,turn:this.sign()*14});for(let i=0;i<n;i++){this.add('hammer',s+32+i*30,0,{a:this.r(0,6),w:1.25+.35*this.hard});this.coins(s+44+i*30,4,i%2?3.4:-3.4);}}
   cubes(n=2){const s=this.n;this.road(36+n*38,{});for(let i=0;i<n;i++){const g=[-4.2,0,4.2][this.r(0,3)|0];this.add('wall',s+36+i*38,0,{gap:g,rows:3+(this.r()<.5?1:0),c:i});this.coins(s+26+i*38,5,g,g);}}
@@ -39,7 +39,7 @@ class Maker{
   done(){
     const P=this.P.build(0);
     for(const f of[.33,.68]){for(let s=Math.round(this.end*f);s<this.end-80;s+=6){const near=this.it.some(o=>o.t!=='coin'&&o.t!=='air'&&Math.abs(o.s-s)<20);if(P.kind[s]===ROAD&&P.kind[s+12]===ROAD&&P.kind[s-12]===ROAD&&Math.abs(P.uy[s]-1)<.25&&!near){this.add('nitro',s,this.r()<.5?-2.6:2.6);this.it=this.it.filter(o=>o.t!=='coin'||Math.abs(o.s-s)>4);break;}}}
-    const L={lv:this.lv,theme:this.theme,P,items:this.it.filter(o=>o.s<this.end-6),arches:this.arches,noWall:this.noWall,gate:GATE,finish:this.end};
+    const L={lv:this.lv,theme:this.theme,P,items:this.it.filter(o=>o.s<this.end-6),arches:this.arches,noWall:this.noWall,loops:this.loops,gate:GATE,finish:this.end};
     return L;
   }
 }
@@ -66,7 +66,7 @@ function piece(m,k){
 }
 // 길끼리 너무 가까우면(겹치면) 다시 뽑는다
 function overlaps(L,theme){
-  const P=L.P,wide=theme==='desert'?64:27;for(let i=0;i<P.n;i+=5)for(let j=i+90;j<P.n;j+=5){const dx=P.px[i]-P.px[j],dz=P.pz[i]-P.pz[j],dy=Math.abs(P.py[i]-P.py[j]);if(dx*dx+dz*dz<wide*wide&&dy<(theme==='desert'?400:11.5))return true;}
+  const P=L.P,wide=theme==='desert'?64:27,same=(i,j)=>L.loops.some(([a,b])=>i>a&&j<b);for(let i=0;i<P.n;i+=5)for(let j=i+90;j<P.n;j+=5){if(same(i,j))continue;const dx=P.px[i]-P.px[j],dz=P.pz[i]-P.pz[j],dy=Math.abs(P.py[i]-P.py[j]);if(dx*dx+dz*dz<wide*wide&&dy<(theme==='desert'?400:11.5))return true;}
   return false;
 }
 export function makeLevel(lv){
@@ -75,7 +75,7 @@ export function makeLevel(lv){
     const m=new Maker(lv,lv*101+k*7+3),list=PIECE[m.theme].slice();for(let i=list.length-1;i>0;i--){const j=m.r(0,i+1)|0;[list[i],list[j]]=[list[j],list[i]];}
     m.start();const n=5+Math.min(1,m.hard*2|0);let last='';if(m.r()<.8)m.arches.push({s:m.n+12,n:m.theme==='neon'?'narch':m.theme==='desert'?'gate_wood':'arch'});m.bend();
     for(const q of list.slice(0,n)){if(q===last)continue;last=q;piece(m,q);m.road(22);if(m.r()<.6||Math.abs(m.H)>50)m.bend();}
-    m.finish();L=m.done();if(!overlaps(L,m.theme))return L;
+    m.finish();L=m.done();L.tries=k+1;if(!overlaps(L,m.theme))return L;
   }
   L.overlap=true;return L;
 }

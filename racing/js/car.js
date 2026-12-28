@@ -32,6 +32,7 @@ export async function loadCars(T,url){
     const M=new Uint8Array(buf,B+h.o[3],h.n*4),a=new Float32Array(h.n*4);for(let i=0;i<h.n;i++){a[i*4]=M[i*4]/255;a[i*4+1]=M[i*4+1]/255;a[i*4+2]=M[i*4+2]/255;a[i*4+3]=M[i*4+3];}
     g.setAttribute('aM',new T.BufferAttribute(a,4));
     g.setIndex(new T.BufferAttribute(new Uint16Array(buf,B+h.o[4],h.f*3),1));g.computeBoundingSphere();
+    if(h.l){const q=new T.BufferGeometry();for(const n in g.attributes)q.setAttribute(n,g.attributes[n]);q.setIndex(new T.BufferAttribute(new Uint16Array(buf,B+h.l[0],h.l[1]*3),1));q.boundingSphere=g.boundingSphere;g.userData.far=q;}
     return geo[k]=g;
   };
   const M4=new T.Matrix4(),Qn=new T.Quaternion(),E=new T.Euler(),V=new T.Vector3(),S=new T.Vector3();
@@ -40,9 +41,9 @@ export async function loadCars(T,url){
       const h=head[name],root=new T.Group(),mat=carMaterial(T),body=new T.Mesh(get(name),mat);
       if(color)mat.userData.u.uPaint.value.set(color);if(o.color2||h.c2)mat.userData.u.uPaint2.value.set(o.color2||h.c2);
       body.castShadow=body.receiveShadow=true;root.add(body);
-      const w=new T.InstancedMesh(get(h.wheel),mat,4);w.castShadow=true;w.frustumCulled=false;root.add(w);
+      const w=new T.InstancedMesh(get(o.lite?'wl':h.wheel),mat,4);w.castShadow=true;root.add(w);
       const car={name,root,body,w,mat,h,spin:0,steer:0,
         wheels(spin,steer){h.wheels.forEach(([x,y,z,r,wd],i)=>{E.set(-spin/r,(z<0?steer:0)+(x<0?Math.PI:0),0,'YXZ');if(x<0)E.x=-E.x;Qn.setFromEuler(E);M4.compose(V.set(x,y,z),Qn,S.set(wd,r/h.wr0,r/h.wr0));w.setMatrixAt(i,M4);});w.instanceMatrix.needsUpdate=true;}};
-      car.wheels(0,0);return car;
+      car.wheels(0,0);w.computeBoundingSphere();car.far=on=>{body.geometry=on&&body.userData.far||body.userData.near;};body.userData.near=get(name);body.userData.far=get(name).userData.far;return car;
     }};
 }

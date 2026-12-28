@@ -52,7 +52,7 @@ class Car:
         parts=[] # (mesh, 색, 재질)
         lo=(-W,.08,-L-.1); hi=(W,1.15,L+.1)
         parts.append((mesh(body,lo,hi,h,p.get('nb',3400),hide=lambda x,y,z:s.cabin(x,y,z)+.03),p.get('c1','#ffffff'),dict(rough=.26,metal=.15,paint=p.get('paint',1))))
-        c=p['cab']
+        c=p['cab']; c['side']=[tuck(s.cabin,q,'side',.87) for q in c['side']]; c['front']=tuck(s.cabin,c['front'],'front',.60); c['back']=tuck(s.cabin,c['back'],'rear',.60)
         def win(x,y,z):
             d=np.maximum(poly2(x,y,c['front']),z-c['wf'](y)-.30*(1+np.abs(x))+.05); d=np.minimum(d,np.maximum(poly2(x,y,c['back']),c['wr'](y)-.22-z))
             for q in c['side']: d=np.minimum(d,np.maximum(poly2(z,y,q),.25-np.abs(x)))
@@ -98,14 +98,14 @@ class Car:
         for m,c,k in parts: s.m.add(m,c,ao=ao(allsdf,m[0],m[2]),**k)
         return s
 # ---------- 바퀴 ----------
-def wheel(r=.345,w=.27,rim='#c9ced8',spokes=5,style=0,tire='#1a1b20',lite=False):
+def wheel(r=.345,w=.27,rim='#c9ced8',spokes=5,style=0,tire='#1a1b20'):
     m=Model(); R=r*.70; h=w/2
     # 타이어: 바깥 면이 +x
     prof=[(R*.98,-h*.9),(R*1.02,-h),(r*.93,-h*1.0),(r*.985,-h*.86),(r,-h*.62),(r,h*.62),(r*.985,h*.86),(r*.93,h),(R*1.06,h*.98),(R*1.0,h*.9)]
-    V,F,N=revolve(prof,26); m.add((V,F,N),tire,rough=.85)
+    V,F,N=revolve(prof,22); m.add((V,F,N),tire,rough=.85)
     # 휠 림
     prof=[(R*1.0,h*.9),(R*.985,h*.97),(R*.93,h*.93),(R*.90,h*.80),(R*.90,h*.80),(R*.86,h*.1),(R*.86,h*.1),(0,h*.05)]
-    V,F,N=revolve(prof,26); 
+    V,F,N=revolve(prof,22)
     def col(V,N):
         q=np.hypot(V[:,1],V[:,2]); c=np.array(hexc(rim)); d=np.array(hexc('#1c1e25')); return np.where((V[:,0]>h*.5)[:,None],c,d)
     m.add((V,F,N),col,rough=.3,metal=.6,ao=np.where(V[:,0]>h*.5,1,.45))
@@ -117,8 +117,18 @@ def wheel(r=.345,w=.27,rim='#c9ced8',spokes=5,style=0,tire='#1a1b20',lite=False)
         dome=h*.86-.05*(1-np.clip(q/R,0,1)**2)*0-.045*np.clip(1-q/R,0,1)
         d=smax(d,np.abs(x-dome+.018)-.018,.012); hub=np.maximum(q-.055,np.abs(x-h*.80)-.03)
         return smin(d,hub,.015)
-    m.add(mesh(sp,(h*.45,-R,-R),(h*1.02,R,R),.009,900 if not lite else 420),rim,rough=.28,metal=.65,paint=0)
+    m.add(mesh(sp,(h*.45,-R,-R),(h*1.02,R,R),.009,620),rim,rough=.28,metal=.65,paint=0)
     return m
+
+def wheel_lite(r=.345,w=.27,rim='#c9ced8'):
+    """상대 차용 가벼운 바퀴"""
+    m=Model(); R=r*.70; h=w/2
+    m.add(revolve([(R,-h),(r*.93,-h),(r,-h*.6),(r,h*.6),(r*.93,h),(R*1.04,h*.98)],16),'#1a1b20',rough=.85)
+    m.add(revolve([(R*1.04,h*.98),(R*.90,h*.86)],16),rim,rough=.3,metal=.6); m.add(revolve([(R*.92,h*.70),(0,h*.60)],16),'#1c1e25',rough=.6)
+    L=[]
+    for i in range(5):
+        a=i/5*2*np.pi; V,F,N=bx((h*.78,R*.46,0),(.012,R*.46,.036)); M=np.array([[1,0,0],[0,np.cos(a),-np.sin(a)],[0,np.sin(a),np.cos(a)]]); L.append((V@M.T,F,N@M.T))
+    m.add(join(L),rim,rough=.28,metal=.65); return m
 
 # ---------- 자주 쓰는 부품 ----------
 SIDEF=curve([(-.75,.90),(-.55,.955),(-.32,.99),(-.12,1.0),(.03,.99),(.14,.95),(.25,.88)])
@@ -373,7 +383,7 @@ def dino():
     return Car(p),dict(wheel='w2',c2='#ffe27a',wheels=[(s*.79,.37,z,.37,1.05) for z in(zf,zr) for s in(-1,1)],lights=[.56,.70,1.8])
 
 CARS=dict(sport=sport,muscle=muscle,round=round_,wedge=wedge,police=police,suv=suv,formula=formula,dino=dino)
-WHEELS=dict(w0=lambda:wheel(),w1=lambda:wheel(rim='#8f97a8',spokes=10,style=0),w2=lambda:wheel(rim='#d5dae3',spokes=6,style=1),w3=lambda:wheel(rim='#6d7484',spokes=6,style=0),w4=lambda:wheel(rim='#3a3e4a',spokes=8,style=0))
+WHEELS=dict(w0=lambda:wheel(),w1=lambda:wheel(rim='#8f97a8',spokes=10,style=0),w2=lambda:wheel(rim='#d5dae3',spokes=6,style=1),w3=lambda:wheel(rim='#6d7484',spokes=6,style=0),w4=lambda:wheel(rim='#3a3e4a',spokes=8,style=0),wl=wheel_lite)
 
 def one(k):
     t=time.time(); c,info=CARS[k]()

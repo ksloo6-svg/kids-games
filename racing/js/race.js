@@ -14,11 +14,11 @@ export class Race{
     this.ctx=ctx;this.W=W;this.L=L;this.P=L.P;this.o=o;this.on=o.on;this.t=0;this.phase='menu';this.r=rng(L.lv*13+3);this.g=new THREE.Group();ctx.scene.add(this.g);this.own=[];
     this.hard=Math.min(1,(L.lv-1)/14);this.base=o.base||(28.5+7*this.hard);this.coins=0;this.gauge=.34;this.par=13;this.parV=0;this.shake=0;this.fov=0;this.cu=0;this.slow=1;
     // 내 차와 상대
-    const mk=(name,col,c2)=>{const c=ctx.cars.make(name,col,c2?{color2:c2}:{});c.mat.userData.u.uSkyR.value.set(W.T.sky.low).multiplyScalar(W.key==='neon'?.8:.55);c.mat.envMapIntensity=W.key==='neon'?.8:1;this.g.add(c.root);return c;};
+    const mk=(name,col,o)=>{const c=ctx.cars.make(name,col,o);c.mat.userData.u.uSkyR.value.set(W.T.sky.low).multiplyScalar(W.key==='neon'?.8:.55);c.mat.envMapIntensity=W.key==='neon'?.8:1;this.g.add(c.root);return c;};
     const mine=o.car,list=RIVAL.filter(q=>q[0]!==mine.name);for(let i=list.length-1;i>0;i--){const j=this.r(0,i+1)|0;[list[i],list[j]]=[list[j],list[i]];}
     const grid=[[21.5,-3.3],[21.5,3.3],[30,-3.3],[30,3.3],[38.5,0]];
     const C=(car,s,u)=>({car,s,u,tu:u,v:0,h:0,vh:0,yaw:0,vu:0,crash:0,safe:0,boost:0,spin:0,hist:[],kind:ROAD,air:0,rank:0,fin:0,lat:0,bob:0});
-    this.me=C(mk(mine.name,mine.color,mine.color2),13,0);this.me.isMe=true;this.ai=grid.map(([s,u],i)=>{const c=C(mk(...list[i]),s,u);c.f=[.925,.935,.95,.958,.97][i]+.012*this.hard;c.next=this.r(.5,2);c.i=i;c.seed=this.r(0,6);return c;});
+    this.me=C(mk(mine.name,mine.color),13,0);this.me.isMe=true;this.ai=grid.map(([s,u],i)=>{const c=C(mk(...list[i],{lite:1}),s,u);c.f=[.925,.935,.95,.958,.97][i]+.012*this.hard;c.next=this.r(.5,2);c.i=i;c.seed=this.r(0,6);return c;});
     this.all=[this.me,...this.ai];
     this.flame=[makeFlame(),makeFlame()];const fl=this.flame[0];this.exh=mine.exh||[.55,.34,2.12];fl.children[0].position.set(-this.exh[0],this.exh[1],this.exh[2]);fl.children[1].position.set(this.exh[0],this.exh[1],this.exh[2]);this.me.car.root.add(fl);
     // 등수 판
@@ -29,8 +29,8 @@ export class Race{
   }
   // ---------- 코인·장애물 ----------
   build(){
-    const {ctx,L,P,W}=this,by=t=>L.items.filter(o=>o.t===t),inst=(name,n,o={})=>{if(!n)return null;const m=new THREE.InstancedMesh(o.geo||ctx.kit.get(name),o.mat||ctx.propMat,n);m.frustumCulled=false;m.castShadow=o.cast!==false;m.receiveShadow=false;this.g.add(m);for(let i=0;i<n;i++)m.setMatrixAt(i,ZERO);return m;};
-    this.S={};const S=this.S;for(const k of['coin','cone','drum','log','hammer','fan','nitro']){const l=by(k);S[k]={l,m:inst(k,l.length)};l.forEach((o,i)=>{o.i=i;o.on=true;});}
+    const {ctx,L,P,W}=this,by=t=>L.items.filter(o=>o.t===t),inst=(name,n,o={})=>{if(!n)return null;const m=new THREE.InstancedMesh(o.geo||ctx.kit.get(name),o.mat||ctx.propMat,n);m.name=name;m.frustumCulled=false;m.castShadow=o.cast!==false;m.receiveShadow=false;this.g.add(m);for(let i=0;i<n;i++)m.setMatrixAt(i,ZERO);return m;};
+    this.S={};const S=this.S;for(const k of['coin','cone','drum','log','hammer','fan','nitro']){const l=by(k);S[k]={l,m:inst(k,l.length,{cast:k!=='coin'})};l.forEach((o,i)=>{o.i=i;o.on=true;});}
     // 공 (축구공·농구공·비치볼)
     const balls=by('ball');S.ball={l:balls,m:null,ms:[]};if(balls.length){const bm=new THREE.MeshStandardMaterial({map:tex('balls'),roughness:.5,envMapIntensity:.6});this.own.push(bm);for(let v=0;v<3;v++){const g=new THREE.SphereGeometry(1.15,22,16),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i),1-(v+1-uv.getY(i))/3);this.own.push(g);const l=balls.filter(b=>b.v===v);l.forEach((b,i)=>{b.i=i;b.on=true;b.a=this.r(0,6);b.q=new THREE.Quaternion();b.ax=new V3(this.r(-1,1),this.r(-.4,.4),this.r(-1,1)).normalize();});S.ball.ms.push(l.length?inst('',l.length,{geo:g,mat:bm}):null);}}
     // 상자 벽
@@ -48,7 +48,7 @@ export class Race{
     P.frame(L.gate,0,0,fr);frameQuat(fr,Q);l.forEach(([x,y],i)=>{A.copy(fr.p).addScaledVector(fr.r,x).addScaledVector(fr.u,y).addScaledVector(fr.f,-G[2]);M.compose(A,Q,S1.setScalar(G[3]));this.lamps.m.setMatrixAt(i,M);});this.light(-1);
     this.haz=L.items.filter(o=>['cone','drum','log','hammer','fan','ball','wall'].includes(o.t)).sort((a,b)=>a.s-b.s);
   }
-  light(n){const {l,m,c}=this.lamps,k=new THREE.Color();l.forEach(([,,j],i)=>{const on=n===3?j===2:j<=n&&j<2;k.copy(c[j]).multiplyScalar(on?1:.12);m.setColorAt(i,k);});m.instanceColor.needsUpdate=true;}
+  light(n){const {l,m,c}=this.lamps,k=new THREE.Color();l.forEach(([,,j],i)=>{const on=n===3?j===2:j<=n&&j<2;k.copy(c[j]).multiplyScalar(on?.5:.07);m.setColorAt(i,k);});m.instanceColor.needsUpdate=true;this.lit=n;}
   begin(){this.phase='count';this.ct=0;this.cn=-1;this.camK=0;}
   // ---------- 조작 ----------
   drag(dx){const c=this.me,L=this.P.at(this.P.lim,c.s+6);c.tu=clamp(c.tu+dx*L*2*1.55,-L,L);c.held=1;}
@@ -106,11 +106,12 @@ export class Race{
   items(dt){
     const {S,P,me,t}=this,run=this.phase==='run',s=me.s,lo=s-26,hi=s+190,zoom=me.boost>0&&run;
     // 코인
-    const cm=S.coin.m;if(cm){for(const o of S.coin.l){if(!o.on){if(o.got){o.got+=dt*3.2;if(o.got>1.9){o.got=0;cm.setMatrixAt(o.i,ZERO);}else{P.frame(me.s+1.2,me.u,1+o.got*1.5,fr);M.compose(fr.p,Q.setFromEuler(E.set(0,o.got*9,0)),S1.setScalar(.8*(2-o.got)/1));cm.setMatrixAt(o.i,M);}}continue;}
-        if(o.s<lo||o.s>hi){if(o.vis){o.vis=0;cm.setMatrixAt(o.i,ZERO);}continue;}o.vis=1;
+    const cm=S.coin.m;if(cm){let k=0;for(const o of S.coin.l){ // 보이는 코인만 앞에서부터 채운다
+        if(!o.on){if(o.got){o.got+=dt*3.2;if(o.got>1.9)o.got=0;else{P.frame(me.s+1.2,me.u,1+o.got*1.5,fr);cm.setMatrixAt(k++,M.compose(fr.p,Q.setFromEuler(E.set(0,o.got*9,0)),S1.setScalar(.8*(2-o.got))));}}continue;}
+        if(o.s<lo||o.s>s+150)continue;
         if(run&&o.s<s+(zoom?9:2.6)&&o.s>me.ps-2.2&&Math.abs(o.u-me.u)<(zoom?6:2.05)&&me.crash<=0){o.on=false;o.got=1;this.coins++;if(!(me.boost>0&&me.big))this.gauge=Math.min(1,this.gauge+1/9);this.on('coin',this.coins);P.frame(o.s,o.u,1,fr);for(let i=0;i<3;i++)this.ctx.fx.sp.add({p:fr.p.clone(),v:new V3((Math.random()-.5)*5,Math.random()*4,(Math.random()-.5)*5).addScaledVector(fr.f,me.v*.8),life:.4,s0:.5,s1:.05,c:[1,.85,.3],tex:FLARE});continue;}
-        P.frame(o.s,o.u,.95+o.h+Math.sin(t*3+o.s)*.08,fr);frameQuat(fr,Q);Q.multiply(Q2.setFromAxisAngle(UP,t*2.8+o.s*.18));cm.setMatrixAt(o.i,M.compose(fr.p,Q,S1.setScalar(1.35)));}
-      cm.instanceMatrix.needsUpdate=true;}
+        P.frame(o.s,o.u,.95+o.h+Math.sin(t*3+o.s)*.08,fr);frameQuat(fr,Q);Q.multiply(Q2.setFromAxisAngle(UP,t*2.8+o.s*.18));cm.setMatrixAt(k++,M.compose(fr.p,Q,S1.setScalar(1.35)));}
+      cm.count=k;cm.instanceMatrix.needsUpdate=true;}
     // 번개 병
     if(S.nitro.m){for(const o of S.nitro.l){if(!o.on)continue;if(run&&Math.abs(o.s-s)<3&&Math.abs(o.u-me.u)<2.3){o.on=false;S.nitro.m.setMatrixAt(o.i,ZERO);this.gauge=1;this.on('nitro');this.burst(o.s,o.u,1.2,[.4,.9,1],14);continue;}P.frame(o.s,o.u,1.45+Math.sin(t*2.4)*.18,fr);frameQuat(fr,Q);Q.multiply(Q2.setFromEuler(E.set(0,t*2,.32))).multiply(Q2.setFromEuler(E.set(-Math.PI/2,0,0)));S.nitro.m.setMatrixAt(o.i,M.compose(fr.p,Q,S1.setScalar(1.75)));if(o.s<hi&&o.s>lo)this.ctx.fx.sp.now(fr.p.x,fr.p.y,fr.p.z,2.1,.1,.5,1,.5);}S.nitro.m.instanceMatrix.needsUpdate=true;}
     if(run)for(const p of this.pads)if(!p.used&&p.s<s+2.6&&p.s>me.ps-3&&Math.abs(p.u-me.u)<2.5){p.used=1;me.boost=Math.max(me.boost,1.25);this.on('pad');this.shake=Math.max(this.shake,.25);}
@@ -137,7 +138,7 @@ export class Race{
   launch(o,fr,k,c=this.me){o.on=false;o.fly={p:fr.p.clone(),v:fr.f.clone().multiplyScalar(c.v*(.75+.35*Math.random())*Math.min(1.25,k)+4).addScaledVector(fr.u,6+Math.random()*7*k).addScaledVector(fr.r,((o.cu===undefined?o.u:o.cu)-c.u+(Math.random()-.5)*1.5)*4),q:new THREE.Quaternion().random(),ax:new V3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize(),w:6+Math.random()*9,t:0};}
   flyOne(o,dt,m,k){const f=o.fly;f.t+=dt;f.v.y-=20*dt;f.p.addScaledVector(f.v,dt);f.q.premultiply(Q2.setFromAxisAngle(f.ax,f.w*dt));if(f.t>2.2){o.fly=null;m.setMatrixAt(o.i,ZERO);}else m.setMatrixAt(o.i,M.compose(f.p,f.q,S1.setScalar(k*Math.min(1,(2.2-f.t)*2.5))));m.instanceMatrix.needsUpdate=true;}
   // ---------- 순위 ----------
-  ranks(){if(this.phase==='done')return;const me=this.me;let r=1;for(const c of this.ai)if(c.s>me.s)r++;if(r!==this.rank){const up=this.rank&&r<this.rank;this.rank=r;this.on('rank',r,up);}}
+  ranks(){if(this.phase==='done')return;const me=this.me;let r=1;for(const c of this.ai)if(c.s>me.s)r++;if(r!==this.rank){const up=this.rank&&r<this.rank;if(r<(this.best||9)){this.best=r;this.first=r===1;}else this.first=false;this.rank=r;this.on('rank',r,up);}}
   finish(){const me=this.me;this.phase='done';this.doneT=0;me.boost=0;me.big=false;this.fcam=null;const order=[...this.all].sort((a,b)=>b.s-a.s);order.forEach((c,i)=>c.rank=i+1);this.rank=me.rank;this.on('finish',me.rank);
     for(let k=0;k<2;k++)for(let i=0;i<46;i++){this.P.frame(this.L.finish+2+Math.random()*4,(k?1:-1)*(7.6+Math.random()),1+Math.random(),fr);this.ctx.fx.sp.add({p:fr.p.clone(),v:new V3().addScaledVector(fr.r,(k?-1:1)*(2+Math.random()*7)).addScaledVector(fr.u,8+Math.random()*10).addScaledVector(fr.f,Math.random()*12-2),life:2+Math.random()*1.2,s0:.26,s1:.26,c:[[1,.25,.3],[1,.8,.15],[.2,.75,1],[.3,.9,.4],[1,.45,.85]][i%5],tex:PAPER,add:0,g:9,drag:1.1,vr:4,flip:6+Math.random()*7,ph:i,fade:4});}}
   // ---------- 효과 ----------
@@ -160,10 +161,12 @@ export class Race{
       // 그림자
       P.frame(c.s,c.u,.05,f2);frameQuat(f2,Q2);const hh=c.h+(c.kind===AIR?30:0);this.blob.setMatrixAt(i,M.compose(f2.p,Q2,S1.setScalar(clamp(1-hh*.14,0,1))));
       // 후미등
-      const dCam=ctx.cam.position.distanceTo(root.position),[lx,ly,lz]=c.car.h.lights||[.6,.6,2.1],run=c.v/this.base,gl=(c.isMe?.62:.5)*(dCam<90?1:0);if(gl)for(const x of[-lx,lx]){this.pos(c,A,x,ly,lz+.06);fx.sp.now(A.x,A.y,A.z,.52,1,.16,.22,gl*(c.crash>0?1.4:1));}
+      const dCam=ctx.cam.position.distanceTo(root.position);if(!c.isMe)c.car.far(dCam>30);const [lx,ly,lz]=c.car.h.lights||[.6,.6,2.1],run=c.v/this.base,gl=(c.isMe?.62:.5)*(dCam<90?1:0);if(gl)for(const x of[-lx,lx]){this.pos(c,A,x,ly,lz+.06);fx.sp.now(A.x,A.y,A.z,.52,1,.16,.22,gl*(c.crash>0?1.4:1));}
       const hist=k=>c.hist[Math.min(c.hist.length-1,Math.round(k*(2.2)))]||[c.s,c.u,c.h],al=dCam>130||c.crash>0||c.hist.length<3?0:clamp(run-.15,0,1)*(c.isMe?.95:.6);T.set(i,P,k=>{const q=hist(k);return[q[0]-lz*.92,q[1],q[2]];},lx,c.isMe?.105:.09,c.boost>0&&c.isMe?[.25,.75,1]:[1,.12,.14],al);
     });
     T.flush();this.blob.instanceMatrix.needsUpdate=true;
+    // 켜진 신호등 둘레의 빛
+    if(this.lit>=0&&(this.phase==='count'||this.go<2.5)){const {l,m,c}=this.lamps;l.forEach(([,,j],i)=>{if(this.lit===3?j!==2:j>this.lit||j===2)return;m.getMatrixAt(i,M);fx.sp.now(M.elements[12],M.elements[13],M.elements[14],1.5,c[j].r,c[j].g,c[j].b,.75);});}
     // 부스터 불꽃
     const me=this.me,fu=this.flame[0].userData.u;fu.uT.value=this.t;fu.uA.value+=((me.boost>0?(me.big?1:.7):0)-fu.uA.value)*ease(14,dt);this.flame[0].visible=fu.uA.value>.03;
     if(me.boost>0&&this.phase==='run'){for(const x of[-this.exh[0],this.exh[0]]){this.pos(me,A,x,this.exh[1],this.exh[2]+.25);fx.sp.now(A.x,A.y,A.z,.9+Math.random()*.3,.15,.6,1,.75);if(Math.random()<.5){me.car.root.getWorldDirection(B);fx.sp.add({p:A.clone(),v:B.clone().multiplyScalar(-me.v*.55).add(new V3((Math.random()-.5)*2,Math.random()*1.5,(Math.random()-.5)*2)),life:.35,s0:.3,s1:.02,c:[.3,.8,1],tex:DOT});}}}

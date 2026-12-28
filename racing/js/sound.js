@@ -2,10 +2,12 @@
 const KG=window.KG;
 KG.initSound('racing-sound');
 const F=n=>`snd/${n}.mp3?v=1`;
-KG.loadSounds(Object.fromEntries(['menu','race1','race2','boost','crash','coin','smash','knock','ball','land','jump','beep','go','win','up','ram','unlock','click'].map(n=>[n,F(n)])));
+KG.loadSounds(Object.fromEntries(['menu','boost','crash','coin','smash','knock','ball','land','jump','beep','go','win','up','ram','unlock','click'].map(n=>[n,F(n)])));
 const OR={boost:'whoosh',crash:'bump',coin:'coin',smash:'boom',knock:'pop',ball:'pop',land:'bump',jump:'whoosh',beep:'tap',go:'start',win:'win',up:'star',ram:'boom',unlock:'win',click:'tap'};
 export const play=(n,o)=>KG.play(n,Object.assign({or:OR[n]},o||{}));
-export const music=(n,v)=>KG.music(n,{vol:v||.32});
+const LOOP={menu:36.571429,race1:54.857143,race2:56.888889}; // 되풀이 길이(초). 파일은 앞뒤로 .1초씩 더 길다
+const got={menu:1};export const ready=n=>{if(!got[n]){got[n]=1;KG.loadSounds({[n]:F(n)});}}; // 경주 음악은 처음 쓸 때 받는다
+export const music=(n,v)=>{if(n)ready(n);KG.music(n,{vol:v||.32,loop:n?[.05,.05+LOOP[n]]:null});};
 
 // ---------- 엔진 ----------
 let ac=null,E=null;

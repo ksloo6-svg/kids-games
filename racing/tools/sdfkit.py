@@ -181,15 +181,30 @@ def decal(f,pts,proj,r=.05,lift=.004,step=.07,start=1.3,side=1,grow=0,ring=0):
     E=np.array(E); lo,hi=E.min(0),E.max(0); gx=np.arange(lo[0]+step*.5,hi[0],step); gy=np.arange(lo[1]+step*.5,hi[1],step*.87)
     G=np.array([(x+(step*.5 if j%2 else 0),y) for j,y in enumerate(gy) for x in gx]); 
     if len(G): G=G[poly2(G[:,0],G[:,1],E)<-step*.35]
-    if ring: # 가운데가 빈 테: 유리 밑으로 ring만큼만 들어간다
-        I=roundpoly(inset(pts,ring),max(.01,r-ring)); K=[]
-        for a,b in zip(I,np.roll(I,-1,0)): n=max(1,int(np.ceil(np.linalg.norm(b-a)/step))); K+=[a+(b-a)*i/n for i in range(n)]
-        I=np.array(K); G=G[poly2(G[:,0],G[:,1],I)>step*.3] if len(G) else G; E0=E; E=np.vstack([E,I])
-    Q=np.vstack([E,G]) if len(G) else E; T=Delaunay(Q).simplices; c=Q[T].mean(1)
-    if ring: T=T[(poly2(c[:,0],c[:,1],E0)<1e-4)&(poly2(c[:,0],c[:,1],I)>-1e-4)]
-    else: T=T[poly2(c[:,0],c[:,1],E)<1e-4]
-    V,N=cast(f,Q,proj,start,side); V=V+N*lift; fn=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]])
+    if ring: # 가운데가 빈 테: 유리 밑으로 ring만큼만 들어가고, 안쪽 끝은 유리보다 낮게 내린다
+        t=np.roll(E,-1,0)-np.roll(E,1,0); t/=np.linalg.norm(t,axis=1,keepdims=True)+1e-9; m=np.stack([-t[:,1],t[:,0]],1); n=len(E); i=np.arange(n); j=(i+1)%n
+        if (E[:,0]*np.roll(E[:,1],-1)-np.roll(E[:,0],-1)*E[:,1]).sum()<0: m=-m
+        Q=np.vstack([E,E+m*(grow+.007),E+m*(grow+ring)]); up=np.repeat([lift,lift,-.018],n)[:,None]
+        T=np.vstack([np.vstack([np.stack([i+a,j+a,i+a+n],1),np.stack([j+a,j+a+n,i+a+n],1)]) for a in(0,n)])
+    else:
+        Q=np.vstack([E,G]) if len(G) else E; T=Delaunay(Q).simplices; c=Q[T].mean(1); T=T[poly2(c[:,0],c[:,1],E)<1e-4]; up=lift
+    V,N=cast(f,Q,proj,start,side); V=V+N*up; fn=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]])
     T=np.where(((fn*N[T[:,0]]).sum(1)<0)[:,None],T[:,::-1],T); return V,T.astype(np.int64),N
+
+def tuck(f,q,proj,keep,step=.008,mx=.30):
+    """창문 다각형을 표면이 돌아서는 모서리(기둥·지붕 끝)에 닿기 전까지 당긴다. keep: 가운데 방향의 몇 배까지 허락할지"""
+    q=np.array(q,float); c=q.mean(0); ax={'side':(0,(2,1)),'front':(2,(0,1)),'rear':(2,(0,1))}[proj]; n=len(q)
+    for _ in range(int(mx/step)):
+        t=np.tile(np.linspace(0,1,9)[:-1],n); i=np.repeat(np.arange(n),8); j=(i+1)%n; P=q[i]+(q[j]-q[i])*t[:,None]
+        _,N=cast(f,np.vstack([P,c]),proj,1.3); N,N0=N[:-1],N[-1]; bad=np.where(np.abs(N[:,ax[0]])<keep*abs(N0[ax[0]]))[0]
+        if not len(bad): break
+        mv=set()
+        for k in bad:
+            d=np.abs(N[k]-N0)[list(ax[1])]; a=int(d[1]>d[0]*(3 if proj=='side' else 1))
+            if t[k]<.7: mv.add((int(i[k]),a))
+            if t[k]>.3: mv.add((int(j[k]),a))
+        for v,a in mv: q[v,a]+=step*np.sign(c[a]-q[v,a])
+    return [tuple(v) for v in q]
 
 def bx(c,h,r=0,taper=1):
     """각진 상자 (면마다 법선). r이면 모서리를 비스듬히 깎은 상자"""
@@ -261,5 +276,8 @@ def write(path,models):
         o5=len(blob); blob+=F.astype('<u2').tobytes()
         if len(blob)%4: blob+=b'\0'*(4-len(blob)%4)
         head[k]=dict(info,n=len(V),f=len(F),s=sc,o=[o,o2,o3,o4,o5])
+        if 'wheels' in info: # 멀리 있는 차: 같은 점을 쓰는 성긴 면 목록
+            L=simplify(V.astype(np.float32),F,2300); head[k]['l']=[len(blob),len(L)]; blob+=L.astype('<u2').tobytes()
+            if len(blob)%4: blob+=b'\0'*(4-len(blob)%4)
     h=json.dumps(head,separators=(',',':')).encode(); h+=b' '*((4-(len(h)+4)%4)%4)
     open(path,'wb').write(np.array([len(h)],'<u4').tobytes()+h+blob); return {k:(v['n'],v['f']) for k,v in head.items()},4+len(h)+len(blob)
