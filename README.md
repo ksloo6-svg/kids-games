@@ -12,6 +12,7 @@
 - 붕붕 몬스터트럭: https://ksloo6-svg.github.io/kids-games/monstertruck/
 - 베이비 다이노 라이더: https://ksloo6-svg.github.io/kids-games/dinorider/
 - 강아지 지키기: https://ksloo6-svg.github.io/kids-games/puppy/
+- 씽씽 레이싱: https://ksloo6-svg.github.io/kids-games/racing/
 
 ## 품질 기준
 새 게임을 만들거나 기존 게임을 개선할 때는 [GUIDE.md](GUIDE.md)를 먼저 읽기. 3D 화질은 `common/look3d.js`, 소리 파일과 음악은 `common/sound.js`를 쓴다.

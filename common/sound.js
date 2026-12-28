@@ -4,13 +4,14 @@
    KG.loadSounds({plop:'snd/plop.mp3',calm:'snd/calm.mp3',fever:'snd/fever.mp3'});  // 첫 터치 뒤에 내려받음
    KG.play('plop',{vol:.8,rate:1,or:'pop'});  // 아직 못 받았거나 실패하면 KG.sfx.pop()으로 대신
    KG.music('calm');  KG.music('fever');  KG.music(null);  // 상황별 음악. 서로 부드럽게 바뀜
+   KG.music('calm',{vol:.3,loop:[.05,36.62]});  // 되풀이할 구간(초). mp3 앞뒤의 빈틈 때문에 끊겨 들리면 앞뒤를 겹쳐 담고 이것을 쓴다
 
    🔊/🔇 버튼(KG.setSound)과 앱 나가면 멈춤(kids.js)을 그대로 따른다. */
 (function(){
   'use strict';
   const KG=window.KG;if(!KG)return;
   const files={},bufs={},busy={};
-  let ac=null,fx=null,want=null,wantVol=.35,cur=null;
+  let ac=null,fx=null,want=null,wantVol=.35,wantLoop=null,cur=null;
 
   function load(n){
     if(!ac||bufs[n]||busy[n]||!files[n])return;
@@ -44,7 +45,8 @@
     if(cur){fade(cur,0,name?.9:.4,true);cur=null;}
     if(!name||!bufs[name])return;
     const src=ac.createBufferSource(),gain=ac.createGain();src.buffer=bufs[name];src.loop=true;gain.gain.value=0;
-    src.connect(gain).connect(ac.destination);src.start();cur={name,src,gain,vol:wantVol};fade(cur,wantVol,.9);
+    if(wantLoop){src.loopStart=wantLoop[0];src.loopEnd=Math.min(wantLoop[1],bufs[name].duration);}
+    src.connect(gain).connect(ac.destination);src.start(0,src.loopStart);cur={name,src,gain,vol:wantVol};fade(cur,wantVol,.9);
   }
 
   KG.loadSounds=function(map){Object.assign(files,map);if(ac)Object.keys(map).forEach(load);};
@@ -54,7 +56,7 @@
     const s=ac.createBufferSource(),g=ac.createGain();s.buffer=bufs[name];s.playbackRate.value=o.rate||1;g.gain.value=o.vol===undefined?1:o.vol;
     s.connect(g).connect(fx);s.start();return true;
   };
-  KG.music=function(name,o){want=name||null;wantVol=(o&&o.vol)||.35;sync();};
+  KG.music=function(name,o){want=name||null;wantVol=(o&&o.vol)||.35;wantLoop=(o&&o.loop)||null;sync();};
   KG.musicNow=()=>cur&&cur.name;
 
   const set=KG.setSound;
