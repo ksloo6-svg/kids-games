@@ -11,8 +11,9 @@ function blob(r){g.beginPath();for(let i=0;i<=240;i++){const a=i/240*Math.PI*2,q
 // p: 0이면 다 덮음, 1이면 다 열림
 export function draw(p){const r=p*(Math.hypot(W/2,H*.52)*1.04+EDGE);g.setTransform(k,0,0,k,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,W,H);g.fillStyle=CREAM;g.fillRect(0,0,W,H);if(r<1)return;
   g.fillStyle=RIM;blob(r+EDGE);g.fill();g.globalCompositeOperation='destination-out';blob(r);g.fill();}
-// 화면이 잠깐 멈칫해도 건너뛰지 않게 한 번에 최대 1/30초만 나아간다
-const play=(from,to,sec)=>new Promise(done=>{let t=0,last=performance.now();const f=now=>{t=Math.min(1,t+Math.min(1/30,Math.max(0,now-last)/1000)/sec);last=now;draw(from+(to-from)*ease(t));t<1?requestAnimationFrame(f):done();};requestAnimationFrame(f);});
+// 화면이 잠깐 멈칫해도 건너뛰지 않게 한 번에 최대 1/30초만 나아간다. 그리기가 멈추거나 아주 느리면 0.9초 뒤에 그냥 끝내서 화면이 덮인 채로 남지 않게 한다
+const play=(from,to,sec)=>new Promise(done=>{let t=0,last=performance.now(),over=false;const end=()=>{if(over)return;over=true;clearTimeout(late);draw(to);done();},late=setTimeout(end,sec*1000+900);
+  const f=now=>{if(over)return;t=Math.min(1,t+Math.min(1/30,Math.max(0,now-last)/1000)/sec);last=now;if(t>=1)return end();draw(from+(to-from)*ease(t));requestAnimationFrame(f);};requestAnimationFrame(f);});
 export async function close(){if(TEST)return;size();el.classList.add('on');
   if(CALM){draw(0);el.style.opacity=0;void el.offsetWidth;el.style.opacity=1;await sleep(300);}else await play(1,0,.46);
   el.classList.add('full');}
