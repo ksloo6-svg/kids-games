@@ -43,7 +43,7 @@ const wait=ms=>TEST?Promise.resolve():new Promise(r=>setTimeout(r,ms));
 // 화면을 덮고 다음 장면을 준비한 뒤 연다. 오래 걸리면(처음 여는 메뉴이거나 0.3초 넘게 기다리면) 흔들리는 아이스크림을 보여 준다
 async function curtain(fn,slow){if(busy)return;busy=true;SND.curtain();await CV.close();let t=0;if(slow)await CV.waiting(true);else if(!TEST)t=setTimeout(()=>CV.waiting(true),300);
   try{await fn();}catch(e){console.error(e);say2('잠시 뒤에 다시 눌러 주세요');title();}
-  K.render();clearTimeout(t);if(!TEST)await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await CV.waiting(false);await CV.reveal();busy=false;}
+  K.render();clearTimeout(t);if(!TEST)await Promise.race([new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))),wait(400)]);await CV.waiting(false);await CV.reveal();busy=false;}
 const say2=t=>K.say(t),opened={};
 // 바라는 것 칸은 세로 화면에서 음식을 가리지 않게 얼굴 아래로 간다
 function layout(){const l=innerWidth>innerHeight*1.15;SV.WIN.s=clamp(Math.min(innerWidth*.31,innerHeight*.17),84,132);SV.WIN.x=6;SV.WIN.y=l?58:100;const w=$('want');w.classList.toggle('col',!l);w.style.left=l?SV.WIN.x+SV.WIN.s-6+'px':SV.WIN.x+SV.WIN.s/2-28+'px';w.style.top=SV.WIN.y+SV.WIN.s*(l?.46:.97)+'px';}
