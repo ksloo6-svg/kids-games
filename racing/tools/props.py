@@ -164,7 +164,7 @@ def trees():
             for c,s in roots: d=smin(d,seg(x,y,z,(c*r0*.4,3.2,s*r0*.4),(c*r0*2.3,-3.5,s*r0*2.3),r0*.34,r0*.20),r0*.45)
             for a,b,c,ra in br: d=smin(d,seg(x,y,z,a,b,ra,ra*.72),ra*.6); d=smin(d,seg(x,y,z,b,c,ra*.72,ra*.30),ra*.4)
             an=np.arctan2(z,x); return d+w(x,y*.35,z)*r0*.10+.05*r0*np.sin(an*11+y*.35)
-        L=max(max(abs(q) for q in v[:1]+v[2:]) for a,b,c,_ in br for v in(a,b,c))+2; m=mesh(f,(-L,-4,-L),(L,h+1,L),.42,1500); g=grad_y([(-4,'#6b4320'),(h*.4,'#9a6a34'),(h,'#a97b40')])
+        L=max(max(abs(q) for q in v[:1]+v[2:]) for a,b,c,_ in br for v in(a,b,c))+2; m=mesh(f,(-L,-4,-L),(L,h+1,L),.42,880); g=grad_y([(-4,'#6b4320'),(h*.4,'#9a6a34'),(h,'#a97b40')])
         return M((m,lambda V,N:g(V,N)*(1+.10*w(V[:,0]*3,V[:,1]*.6,V[:,2]*3))[:,None],dict(rough=.95)),sdf=f,ground=False,st=.8)
     P['tree1']=tree(5,30,2.5,[((0,12,0),(8,18,2),(17,20,-1),1.35),((0,17,0),(-7,22,-3),(-14,27,-2),1.1),((0,21,0),(3,26,7),(5,31,13),.9)])
     P['tree2']=tree(9,34,3.0,[((0,15,0),(-9,20,2),(-20,21,4),1.5),((0,10,0),(6,14,-5),(12,20,-9),1.1),((0,22,0),(7,27,3),(13,33,3),1.0)])

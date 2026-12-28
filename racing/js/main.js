@@ -27,7 +27,7 @@ R.setClearColor(0x000000,0);
 const sky=makeSky();scene.add(sky);
 const ctx={scene,cam,look,sky,plates:{},plate(k){return this.plates[k]||(this.plates[k]=canvasTex(256,128,(g,w,h)=>{g.setTransform(1,0,-.22,1,14,0);g.fillStyle=k===1?'#e8a400':'#10183c';g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=5;g.beginPath();g.roundRect(24,14,208,92,14);g.fill();g.stroke();g.fillStyle='#fff';g.textBaseline='middle';g.textAlign='center';g.font='italic 900 84px Num';g.fillText(k,92,66);g.font='64px Race';g.fillText('등',160,68);}));},
   goal(){return this.goalTex||(this.goalTex=canvasTex(1024,172,(g,w,h)=>{const q=h/4;for(let i=0;i<w/q;i++)for(let j=0;j<4;j++){g.fillStyle=(i+j)%2?'#10162e':'#ffffff';g.fillRect(i*q,j*q,q+1,q+1);}g.fillStyle='#e8203a';g.fillRect(w*.27,0,w*.46,h);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font='132px Race';g.fillText('도착',w/2,h*.54);}));}};
-let W=0,H=0,race=null,world=null,mode='boot',busy=false,blur=null,sx=0,t=0,gar=null;
+let W=0,H=0,race=null,world=null,mode='boot',busy=false,paused=false,blur=null,sx=0,t=0,gar=null;
 function resize(){const w=innerWidth,h=innerHeight;if(!w||!h)return;W=w;H=h;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(gar)gar.cam.aspect=w/h;}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,250));
 
@@ -80,7 +80,7 @@ function on(e,a,b){
   else if(e==='pad')play('boost',{vol:.7,rate:1.25});
   else if(e==='nitro')play('unlock',{vol:.6,rate:1.35});
   else if(e==='crash'){play('crash');}else if(e==='jump')play('jump');else if(e==='land')play('land');else if(e==='ball')play('ball');else if(e==='smash')play('smash');else if(e==='knock')play('knock');else if(e==='bump')play('knock',{vol:.5,rate:.8});else if(e==='ram')play('ram');
-  else if(e==='finish'){big(a===1?'1등!':'도착!','ko');play('win');music(null);$('#hand').hidden=true;$('#hand2').hidden=true;setTimeout2(()=>finish(a),RESULT);}
+  else if(e==='finish'){big(a+'등!',a===1?'fin yel':'fin');play('win',a===1?{}:{vol:.7});music(null);$('#hand').hidden=true;$('#hand2').hidden=true;setTimeout2(()=>finish(a),RESULT);}
 }
 let timers=[];const setTimeout2=(f,s)=>timers.push([t+s,f]);
 function hud(force){
@@ -130,7 +130,7 @@ function garStep(dt){
 // ---------- 매 프레임 ----------
 let keys=0;
 function step(dt){
-  t+=dt;for(let i=timers.length-1;i>=0;i--)if(t>=timers[i][0]){const f=timers[i][1];timers.splice(i,1);f();}
+  if(paused)return;t+=dt;for(let i=timers.length-1;i>=0;i--)if(t>=timers[i][0]){const f=timers[i][1];timers.splice(i,1);f();}
   if(mode==='garage'||mode==='newcar'){garStep(dt);engine(0,0);return;}
   if(!race)return;race.step(dt,cam,keys);ctx.fx.sp.end(dt);world.tick(t,cam.position);sky.tick(t);
   const me=race.me,k=me.v/race.base;ctx.fx.lines.tick(dt,race.phase==='run'?Math.min(1.3,k*.72+(me.boost>0?.5:0)):0);
@@ -147,14 +147,18 @@ let last=0;function frame(now){requestAnimationFrame(frame);const dt=Math.min(.0
 // ---------- 손가락 ----------
 const stage=$('#stage');let pid=null,px=0;
 stage.addEventListener('pointerdown',e=>{if(pid===null){pid=e.pointerId;px=e.clientX;try{stage.setPointerCapture(pid);}catch(_){}}});
-stage.addEventListener('pointermove',e=>{if(e.pointerId!==pid||mode!=='race'||!race)return;const d=(e.clientX-px)/Math.min(W,560);px=e.clientX;if(race.phase==='run'||race.phase==='count'){race.drag(d);sx+=Math.abs(d);}});
+stage.addEventListener('pointermove',e=>{if(e.pointerId!==pid||mode!=='race'||!race||paused)return;const d=(e.clientX-px)/Math.min(W,560);px=e.clientX;if(race.phase==='run'||race.phase==='count'){race.drag(d);sx+=Math.abs(d);}});
 const upP=e=>{if(e.pointerId===pid)pid=null;};stage.addEventListener('pointerup',upP);stage.addEventListener('pointercancel',upP);
-const pressTurbo=()=>{if(mode==='race'&&race){if(!race.turbo()&&race.phase==='run')play('knock',{vol:.3,rate:1.5});}};
+const pressTurbo=()=>{if(mode==='race'&&race&&!paused){if(!race.turbo()&&race.phase==='run')play('knock',{vol:.3,rate:1.5});}};
 $('#turbo').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pressTurbo();});
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft')keys=-1;else if(e.key==='ArrowRight')keys=1;else if(e.key===' '||e.key==='ArrowUp'){if(e.repeat)return;if(mode==='menu')start();else pressTurbo();}});
 addEventListener('keyup',e=>{if((e.key==='ArrowLeft'&&keys<0)||(e.key==='ArrowRight'&&keys>0))keys=0;});
+// 잠깐 멈춤: 아이가 실수로 눌러도 바로 이어서 할 수 있게 두 단추를 보여 준다. 앱을 나가도 멈춘다
+function setPause(v){paused=v;$('#pausebox').hidden=!v;pid=null;if(v)engine(0,0);if(race&&race.phase==='run')music(song(),v?.10:.30);}
+$('#pause').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(mode==='race'&&race&&race.phase!=='done'){play('click');setPause(true);}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='race'&&race&&race.phase!=='done')setPause(true);});
 const tap=(q,f)=>$(q).addEventListener('click',()=>{play('click');f();});
-tap('#go',start);tap('#togar',garage);tap('#lvl',()=>S.lv>1&&open(S.lv-1));tap('#lvr',()=>S.lv<S.max&&open(S.lv+1));tap('#pause',()=>{timers=[];again(S.lv);});
+tap('#go',start);tap('#togar',garage);tap('#lvl',()=>S.lv>1&&open(S.lv-1));tap('#lvr',()=>S.lv<S.max&&open(S.lv+1));tap('#resume',()=>setPause(false));tap('#quit',()=>{setPause(false);music(null);timers=[];again(S.lv);});
 tap('#again',()=>again(S.lv,'race'));tap('#next',goNext);tap('#cpl',()=>{gar.i=Math.max(0,gar.i-1);setCar(CARS[gar.i][0]);garUI();});tap('#cpr',()=>{gar.i=Math.min(CARS.length-1,gar.i+1);setCar(CARS[gar.i][0]);garUI();});
 tap('#gback',()=>{shotCar(S.car);again(S.lv);});
 tap('#pickb',()=>{const n=CARS[gar.i][0],ch=S.car!==n||gar.painted;S.car=n;save();shotCar(n);again(S.lv);});

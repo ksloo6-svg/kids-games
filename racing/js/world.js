@@ -130,6 +130,8 @@ function gridFloor(T,y){
   m.rotation.x=-Math.PI/2;m.position.y=y;m.renderOrder=-5;m.userData.tick=(t,cam)=>{m.position.x=cam.x;m.position.z=cam.z;};return m;
 }
 // 잎사귀 판 (투명 무늬)
+// 잎 뭉치(크기 k)가 길 위로 늘어져 앞을 가리지 않는지: 길 쪽으로 뻗었으면 카메라보다 충분히 높거나 길보다 아래여야 한다
+function leafOK(P,v,k){const R=(3.7*k+6)**2,hi=1.9*k+8,lo=-1.9*k-3;for(let i=0;i<P.n;i+=4){const dx=P.px[i]-v.x,dz=P.pz[i]-v.z;if(dx*dx+dz*dz<R){const h=v.y-P.py[i];if(h<hi&&h>lo)return false;}}return true;}
 let leafGeo=null;
 function leafCluster(){
   if(leafGeo)return leafGeo;const r=rng(4),P=[],N=[],U=[],I=[],q=new THREE.Quaternion(),e=new THREE.Euler(),v=new V3(),n=new V3();let k=0;
@@ -195,7 +197,7 @@ const DECO={
     for(let s=6;s<P.n;s+=r(20,31))for(const sg of[-1,1]){
       const sc=r(.8,1.35),x=sg*r(17,30),y=r(-26,-16);farAt(P,s,x,y+4*sc,{scale:sc,yaw:sg>0?Math.PI+r(-.6,.6):r(-.6,.6)});const X=M.elements[12],Y=M.elements[13],Z=M.elements[14],m=M.clone();if(!clear(P,X,Y+14,Z,9+5*sc,30))continue;
       const t2=r()<.5;pl.put(t2?'tree2':'tree1',s,m,null,{mat:W.barkMat,cast:false,farK:15});
-      for(const [a,b,c,k] of t2?[[-19,21,4,3.0],[-12,22,3,2.4],[12,21,-9,2.6],[13,33,3,3.1],[7,29,3,2.3],[0,35,0,3.4],[-3,33,4,2.6]]:[[16,20,-1,2.9],[10,19,1,2.2],[-14,27,-2,3.0],[-8,24,-3,2.2],[5,31,13,2.9],[0,31,1,3.4],[3,29,5,2.4]])for(let z=0;z<2;z++){PV.set(a+r(-1.6,1.6),b+r(-.6,1.8)+z*1.2,c+r(-1.6,1.6)).applyMatrix4(m);if(!clear(P,PV.x,PV.y,PV.z,8.5,6))continue;Q.setFromEuler(E.set(r(-.25,.25),r(0,6),r(-.25,.25)));lf(s,M.compose(PV,Q,SV.setScalar(k*sc*r(.75,1.05))),gc[r(0,4)|0]);}
+      for(const [a,b,c,k] of t2?[[-19,21,4,3.0],[-12,22,3,2.4],[12,21,-9,2.6],[13,33,3,3.1],[7,29,3,2.3],[0,35,0,3.4],[-3,33,4,2.6]]:[[16,20,-1,2.9],[10,19,1,2.2],[-14,27,-2,3.0],[-8,24,-3,2.2],[5,31,13,2.9],[0,31,1,3.4],[3,29,5,2.4]])for(let z=0;z<2;z++){PV.set(a+r(-1.6,1.6),b+r(-.6,1.8)+z*1.2,c+r(-1.6,1.6)).applyMatrix4(m);let ls=k*sc*r(.75,1.05),q=0;while(q<5&&!leafOK(P,PV,ls)){q++;PV.y+=2.6;ls*=.84;}if(q>4)continue;Q.setFromEuler(E.set(r(-.25,.25),r(0,6),r(-.25,.25)));lf(s,M.compose(PV,Q,SV.setScalar(ls)),gc[r(0,4)|0]);}
     }
     for(let s=4;s<P.n;s+=r(6,11)){const sg=r()<.5?-1:1;if(P.kindAt(s)!==ROAD)continue;const e=T.st.edge(P.at(P.hw,s),P.at(P.ap,s)),q=r();if(q<.5)lf(s,matAt(P,s,sg*(e+r(.2,1.6)),r(-.6,.1),{scale:r(.35,.7),yaw:r(0,6)}),gc[r(0,4)|0]);else if(q<.72&&P.at(P.ap,s)>.9)pl.put('mush',s,matAt(P,s,sg*(e-r(.7,1.6)),0,{scale:r(.35,.75),up:1}));}
   },

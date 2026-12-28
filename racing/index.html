@@ -60,7 +60,7 @@ canvas{display:block;width:100%;height:100%}
 /* 가운데 글자 */
 #big{position:absolute;left:0;right:0;top:27%;text-align:center;pointer-events:none}
 #big b{display:inline-block;font:900 italic 8.5em/1 Num,Race;color:#fff;-webkit-text-stroke:.035em rgba(8,24,90,.9);paint-order:stroke fill;text-shadow:0 .06em 0 rgba(8,24,90,.85),0 .12em .3em rgba(0,0,40,.45);animation:bp .8s both}
-#big b.ko{font:normal 5em/1.1 Race;font-style:normal}#big b.yel{font:normal 3.6em/1.1 Race;color:#ffe04a}
+#big b.ko{font:normal 5em/1.1 Race;font-style:normal}#big b.yel{font:normal 3.6em/1.1 Race;color:#ffe04a}#big b.fin{font:normal 5.4em/1.1 Race;position:relative;top:-.95em}
 @keyframes bp{0%{transform:scale(2.3) rotate(-4deg);opacity:0}22%{transform:scale(.92) rotate(-4deg);opacity:1}34%{transform:scale(1) rotate(-4deg)}78%{transform:scale(1) rotate(-4deg);opacity:1}100%{transform:scale(1.12) rotate(-4deg);opacity:0}}
 /* 손가락 시범 */
 #hand{position:absolute;left:50%;bottom:calc(1.2em + var(--sb));width:15em;margin-left:-7.5em;height:5.4em;pointer-events:none;transition:opacity .4s}
@@ -71,6 +71,7 @@ canvas{display:block;width:100%;height:100%}
 @keyframes hp{from{transform:translateY(.8em)}to{transform:translateY(-.5em) scale(.94)}}
 #pause{position:absolute;left:calc(.7em + var(--sl));bottom:calc(.8em + var(--sb));width:2.9em;height:2.9em;border:0;border-radius:50%;background:rgba(12,22,58,.42);pointer-events:auto;opacity:.8}
 #pause:before{content:"";position:absolute;left:.95em;top:.85em;width:.95em;height:1.2em;border:solid #fff;border-width:0 .3em}
+#pausebox{background:rgba(8,18,70,.6);pointer-events:auto}#pausebox .row{top:50%;transform:translateY(-50%);gap:1.4em}#pausebox .sq{width:6em;height:6em}#pausebox .sq svg{width:2.9em;height:2.5em}#pausebox .go{height:6em}
 /* 첫 화면 */
 .btn{pointer-events:auto;border:0;font:inherit;color:#fff;cursor:pointer;position:relative;transition:transform .08s;touch-action:manipulation}
 .btn:active{transform:translateY(.12em) scale(.97)}
@@ -138,11 +139,12 @@ canvas{display:block;width:100%;height:100%}
   <div id="spd"><svg viewBox="0 0 122 92"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffb01f"/><stop offset=".5" stop-color="#ff6a2a"/><stop offset="1" stop-color="#ff1f8f"/></linearGradient></defs><path id="sp0" d="M7 2V38Q7 68 37 68H118" fill="none" stroke="rgba(190,205,255,.4)" stroke-width="13"/><path id="sp1" d="M7 2V38Q7 68 37 68H118" fill="none" stroke="url(#sg)" stroke-width="13" stroke-dasharray="0 400"/></svg><small>km/h</small><b>0</b></div>
   <div id="coin"><img alt=""><b>0</b></div>
   <button id="turbo" aria-label="터보"><span class="ring"></span><span class="in"></span><img alt=""></button>
-  <button id="pause" aria-label="나가기"></button>
+  <button id="pause" aria-label="멈춤"></button>
   <div id="hand" hidden><svg viewBox="0 0 150 54"><path d="M20 27H130M20 27l14-11M20 27l14 11M130 27l-14-11M130 27l-14 11" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".85"/></svg><svg class="f" viewBox="0 0 80 92"><use href="#fg"/></svg></div>
   <svg id="hand2" hidden viewBox="0 0 80 92"><use href="#fg"/></svg>
 </div>
 <div class="hud" id="big"></div>
+<div class="ui" id="pausebox" hidden><div class="row"><button class="btn sq" id="quit"><svg viewBox="0 0 40 34"><path d="M20 3L4 17h5v13h8v-9h6v9h8V17h5z" fill="#fff"/></svg><span>처음으로</span></button><button class="btn go" id="resume"><b>계속</b></button></div></div>
 <div class="ui" id="menu" hidden>
   <div id="tools"></div><div id="purse"><img alt=""><b>0</b></div>
   <div id="logo"><b><em>씽씽</em> 레이싱</b></div>

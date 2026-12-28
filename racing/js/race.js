@@ -6,8 +6,9 @@ import {DOT,FLARE,PUFF,STAR,PAPER,RING,STREAK,DROP,makeFlame} from './fx.js';
 const V3=THREE.Vector3,clamp=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ease=(k,dt)=>1-Math.exp(-k*dt),wrap=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI;};
 const PAPERS=[[1,.25,.3],[1,.8,.15],[.2,.75,1],[.3,.9,.4],[1,.45,.85]]; // 색종이
 const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Q2=new THREE.Quaternion(),E=new THREE.Euler(),A=new V3(),B=new V3(),S1=new V3(),fr=mkFrame(),f2=mkFrame(),f3=mkFrame(),ZERO=new THREE.Matrix4().makeScale(0,0,0);
-// 진행(0~1)마다 보통 아이보다 몇 m 앞서 달리는지. 뒤로 갈수록 한 대씩 따라잡힌다
-const PLAN=[[[0,8],[.15,9],[.26,-4],[.5,-24],[1,-62]],[[0,8],[.2,19],[.36,2],[.5,-13],[1,-48]],[[0,17],[.2,30],[.42,14],[.60,-7],[1,-36]],[[0,17],[.2,41],[.5,30],[.75,5],[1,-20]],[[0,25],[.2,54],[.6,50],[.86,20],[1,-6]]];
+// 상대 5대는 '보통 아이 솜씨'로 달리는 보이지 않는 기준점(par)에서 몇 m 앞에 있을지 정해 두고 달린다.
+// 진행(0~1)마다 앞서는 거리: 뒤로 갈수록 한 대씩 따라잡히고, 잘 달리면 1등, 가만히 있으면 3~4등이 된다
+const PLAN=[[[0,8],[.15,9],[.26,-4],[.5,-20],[1,-46]],[[0,8],[.2,19],[.36,3],[.5,-9],[1,-31]],[[0,17],[.2,30],[.42,14],[.62,-3],[1,-18]],[[0,17],[.2,41],[.5,30],[.78,6],[1,-9]],[[0,25],[.2,52],[.6,46],[.86,18],[1,-3]]];
 const RIVAL=[['muscle','#e8ecf2'],['wedge','#ffb300'],['police','#1b2450'],['suv','#f0452f'],['round','#0d9a6a'],['formula','#e01828'],['dino','#3fc254'],['sport','#7a35f0'],['muscle','#20242e'],['round','#ff5fa8']];
 
 export class Race{
@@ -63,7 +64,7 @@ export class Race{
     fx.sp.begin();
     if(this.phase==='run'||this.phase==='done'){
       this.go+=dt;if(keys){const L=P.at(P.lim,me.s+6);me.tu=clamp(me.tu+keys*dt*L*2.3,-L,L);}
-      this.move(me,dt,this.speed(me,dt));this.parV=this.base*(1.05+clamp((me.s-this.par)/34,-.24,.32))*Math.min(1,.25+this.go*.42);this.par+=this.parV*dt;for(const c of this.ai)this.think(c,dt);this.touch(dt);this.items(dt);this.ranks();
+      this.move(me,dt,this.speed(me,dt));this.parV=this.base*(PAR+.125*this.hard+clamp((me.s-this.par)/125,-.17,.20))*Math.min(1,.25+this.go*.42);this.par+=this.parV*dt;for(const c of this.ai)this.think(c,dt);this.touch(dt);this.items(dt);this.ranks();
       if(this.phase==='run'&&me.s>=this.L.finish)this.finish();
     }else{for(const c of this.all)c.bob+=dt;this.items(dt);}
     this.draw(dt);this.camera(cam,dt);this.padU&&(this.padU.t.value=this.t);
@@ -88,7 +89,7 @@ export class Race{
   }
   // ---------- 상대 차 ----------
   think(c,dt){
-    const me=this.me,P=this.P,p=clamp(this.par/this.L.finish,0,1.1),G=PLAN[c.i];let k=1;while(k<G.length-1&&G[k][0]<p)k++;const a=G[k-1],b=G[k],want=this.par+mix(a[1],b[1],clamp((p-a[0])/(b[0]-a[0]),0,1.4))-this.hard*-5;
+    const me=this.me,P=this.P,p=clamp(this.par/this.L.finish,0,1.1),G=PLAN[c.i];let k=1;while(k<G.length-1&&G[k][0]<p)k++;const a=G[k-1],b=G[k],want=this.par+mix(a[1],b[1],clamp((p-a[0])/(b[0]-a[0]),0,1.4))-Math.max(0,8-this.L.lv)*p;
     let v=clamp(this.parV+(want-c.s)*.42,this.base*.62,this.base*1.38)*(1+.02*Math.sin(this.t*.7+c.seed));if(this.phase==='done'){v=c.s>this.L.finish+118+c.i*7?0:this.base*.95;const gap=me.s-c.s;if(gap>0)v=Math.min(v,Math.max(0,gap-15)*1.2);c.tu=(c.i%2?1:-1)*4.7;c.next=9;}if(c.crash>0)v=this.base*.25;
     c.v+=(v-c.v)*ease(c.crash>0?5:this.go<2.2?1.25:2.2,dt);const L=P.at(P.lim,c.s+8);c.next-=dt;
     if(c.next<=0){c.next=this.r(1.4,3.2);c.tu=this.r(-L,L)*.72;}
@@ -206,5 +207,6 @@ export class Race{
   get prog(){return clamp((this.me.s-13)/(this.L.finish-13),0,1);}
   dispose(){this.ctx.scene.remove(this.g);this.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();});for(const c of this.all){c.car.mat.dispose();c.car.w.dispose();}this.own.forEach(o=>o.dispose&&o.dispose());this.ctx.fx.sp.clear();}
 }
+const PAR=1.04; // 기준점 빠르기(기본 속도의 배수). 올리면 어려워진다. 레벨이 오르면 15레벨까지 조금씩 더 빨라진다
 export const RESULT=2.5; // 결승선을 지나고 결과 화면으로 넘어가는 시간(초)
 const UP=new V3(0,1,0),XA=new V3(1,0,0),ZA=new V3(0,0,1),C0=new V3(),P0=(R,c)=>R.P.at(R.P.lim,c.s);
