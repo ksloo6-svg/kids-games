@@ -64,7 +64,7 @@ export class Race{
     fx.sp.begin();
     if(this.phase==='run'||this.phase==='done'){
       this.go+=dt;if(keys){const L=P.at(P.lim,me.s+6);me.tu=clamp(me.tu+keys*dt*L*2.3,-L,L);}
-      this.move(me,dt,this.speed(me,dt));this.parV=this.base*(PAR+.125*this.hard+clamp((me.s-this.par)/125,-.17,.20))*Math.min(1,.25+this.go*.42);this.par+=this.parV*dt;for(const c of this.ai)this.think(c,dt);this.touch(dt);this.items(dt);this.ranks();
+      this.move(me,dt,this.speed(me,dt));this.parV=this.base*(PAR+.085*this.hard+clamp((me.s-this.par)/125,-.17,.20))*Math.min(1,.25+this.go*.42);this.par+=this.parV*dt;for(const c of this.ai)this.think(c,dt);this.touch(dt);this.items(dt);this.ranks();
       if(this.phase==='run'&&me.s>=this.L.finish)this.finish();
     }else{for(const c of this.all)c.bob+=dt;this.items(dt);}
     this.draw(dt);this.camera(cam,dt);this.padU&&(this.padU.t.value=this.t);
@@ -95,13 +95,15 @@ export class Race{
     if(c.next<=0){c.next=this.r(1.4,3.2);c.tu=this.r(-L,L)*.72;}
     for(const h of this.haz){const d=h.s-c.s;if(d<-2||!h.on&&h.t!=='wall')continue;if(d>46)break;if(h.t==='wall')c.tu=h.gap;else if(h.t==='hammer')c.tu=(c.i%2?1:-1)*5;else if(h.t==='fan'){const a=this.fanSafe(h,c.u,d/Math.max(8,c.v));c.tu=a;}else{const u=h.cu===undefined?h.u:h.cu;if(Math.abs(c.tu-u)<3)c.tu=u+(u>0?-3.8:3.8);}break;}
     for(const o of this.all)if(o!==c){const d=o.s-c.s;if(d>0&&d<9&&Math.abs(o.u-c.tu)<2.2&&o.v<c.v+1){c.tu=o.u+(c.u>=o.u?2.7:-2.7);if(Math.abs(c.tu)>L)c.tu=o.u-(c.tu>0?2.7:-2.7);}}
+    if(c.kick){c.u+=c.kick*dt;c.kick*=Math.exp(-6*dt);if(Math.abs(c.kick)<1)c.kick=0;}
+    const bk=me.s-c.s;if(bk>.6&&bk<13&&Math.abs(c.u-me.u)<3){const sd=me.u>L-3.4?-1:me.u<3.4-L?1:c.u>=me.u?1:-1;c.tu=me.u+sd*3.6;c.u+=sd*dt*8;} // 내 차 바로 뒤(카메라 앞)는 비켜 준다
     c.tu=clamp(c.tu,-L,L);this.move(c,dt,c.v);
   }
   fanSafe(h,u,t){const R=8,rot=h.a+h.w*(this.t+t);let best=u,bd=9;for(let k=0;k<4;k++){const a=wrap(rot+k*Math.PI/2-Math.PI);const d=Math.abs(wrap(a-u/R));if(d<bd&&Math.abs(a)<1.7){bd=d;best=a*R;}}return best;} // 날개 사이 가운데
   // ---------- 차끼리 부딪힘 ----------
   touch(dt){
     const L=this.all;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],ds=b.s-a.s,du=b.u-a.u;if(Math.abs(ds)>4.1||Math.abs(du)>1.95||Math.abs(a.h-b.h)>1.4)continue;
-      const mine=a.isMe;if(mine&&a.boost>0){if(!b.crash){this.hit(b,1.5);b.vh=8;b.tu=clamp(b.u+(du>=0?6:-6),-P0(this,b),P0(this,b));this.sparks(a,14);this.shake=.35;this.on('ram');}continue;}
+      const mine=a.isMe;if(mine&&a.boost>0){if(!b.crash){const L=P0(this,b),sd=a.u+4>L?-1:a.u-4<-L?1:du>=0?1:-1;this.hit(b,1.5);b.vh=9;b.dir=sd;b.kick=sd*36;b.v=a.v*1.04;b.tu=clamp(a.u+sd*6,-L,L);this.sparks(a,14);this.shake=.35;this.on('ram');}continue;} // 옆으로 튕겨 나가 앞을 가리지 않게
       if(Math.abs(du)>1.1||Math.abs(ds)<2.6){const p=(1.95-Math.abs(du))*(du>=0?1:-1);if(mine)b.tu=b.u+p*2.2;else{a.tu=a.u-p*1.2;b.tu=b.u+p*1.2;}b.u+=p*dt*5;if(!mine)a.u-=p*dt*5;if(mine&&!(this.bumpT>this.t)){this.bumpT=this.t+.5;this.sparks(a,6,du>=0?1:-1);this.on('bump');}}
       else{const front=ds>0?b:a,back=ds>0?a:b;if(back.v>front.v){front.v+=3;back.v*=back.isMe?.97:.9;if(front!==this.me)front.tu=front.u+(front.u>back.u?3:-3);if(back.isMe&&!(this.bumpT>this.t)){this.bumpT=this.t+.6;this.sparks(back,8);this.on('bump');}}}}
   }

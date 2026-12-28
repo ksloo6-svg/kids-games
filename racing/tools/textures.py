@@ -130,9 +130,6 @@ def pipe_neon():
 def pipe_grass(): save(grass(1024,1024,'#55a51b','#86cf2b','#c4ee52',101,38000,(8,17)),'pipe_grass',76)
 def pipe_slide():
     X,Y=grid(512,512); t=(X*4)%1; m=smooth(.0,.03,t)*smooth(.53,.50,t); a=mix(hx('#ff8a12'),hx('#ffb021'),m); a=a*(1-.18*np.exp(-(np.minimum(t,1-t)/.03)**2))[...,None]*(1+(noise(512,512,1.6,seed=111)-.5)[...,None]*.08); d=np.minimum(Y,1-Y)*512; save(a*(1-.20*np.exp(-(d/2)**2))[...,None],'pipe_slide',84)
-def pipe_red():
-    X,Y=grid(512,512); a=mix(hx('#b01030'),hx('#e02848'),noise(512,512,1.5,seed=121)); d=np.minimum(Y,1-Y)*512; a=a*(1-.35*np.exp(-(d/3)**2)+.25*np.exp(-((d-8)/3)**2))[...,None]; d=np.minimum(X,1-X)*512; save(a*(1-.25*np.exp(-(d/2)**2))[...,None],'pipe_red',80)
-
 # ---------- 자연 ----------
 def ground():
     s=noise(512,512,1.5,seed=131); r=noise(512,512,1.1,sx=.3,sy=1,lo=6,hi=50,seed=132); f=noise(512,512,.4,lo=50,seed=133); a=(.86+.10*s+.12*(r-.5)+.10*(f-.5)); save(np.repeat(a[...,None],3,2),'g_sand',78)
