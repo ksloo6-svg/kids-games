@@ -74,8 +74,34 @@ def fxs():
     d=1.7;t=T(d);o['brachio']=voice(d,lambda k:185+120*np.sin(pi*np.clip(k*1.05,0,1))**1.2,0,.18)*env(len(t),.18,.7)
     a=voice(.26,lambda k:255+70*k,.03,.4)*env(len(T(.26)),.02,.08);b=voice(.8,lambda k:290+70*np.sin(pi*k)-60*k,.03,.4)*env(len(T(.8)),.03,.4);x=np.zeros(len(T(1.25)));x[:len(a)]+=a;i=int(.36*SR);x[i:i+len(b)]+=b;o['tricera']=np.tanh(x*.9)
     t=T(.3);n=len(t);o['balloon']=.9*bp(noise(n),700,4200)*exp(-t*75)+.35*bp(noise(n),250,900)*exp(-t*32)+.8*np.sin(2*pi*(520*t-600*t*t))*exp(-t*24)*env(n,.001,.05)   # 풍선이 '퐁' (놀라지 않게 부드럽게)
+    def at(d,*xs):   # (시작, 소리) 여러 개를 한 줄에 놓기
+        x=np.zeros(int(d*SR)+1)
+        for i,y in xs:i=int(i*SR);y=y[:len(x)-i];x[i:i+len(y)]+=y
+        return x
+    def say(d,f,growl,br,a=.03,r=.2):return voice(d,f,growl,br)*env(len(T(d)),a,r)
+    # 공룡: 스피노 "크르르앙", 스테고 "뿌우우", 프테라노돈 "끼룩 끼루룩"
+    o['spino']=np.tanh(1.5*at(1.6,(0,say(.5,lambda k:150+30*k,.10,.5,.05,.12)),(.42,say(1.05,lambda k:175+130*np.sin(pi*np.clip(k*1.2,0,1))-40*k,.05,.45,.04,.5))))
+    o['stego']=say(1.4,lambda k:215+50*np.sin(pi*k)-30*k,0,.22,.12,.5)
+    o['pterry']=at(1.25,(0,say(.2,lambda k:720+420*np.sin(pi*k),0,.12,.02,.07)),(.3,say(.18,lambda k:760+400*np.sin(pi*k),0,.12,.02,.06)),(.5,say(.5,lambda k:800+460*np.sin(pi*k)-160*k,0,.12,.02,.22)))
+    # 자동차: 소방차 "삐뽀삐뽀", 경찰차 "애앵 애앵", 스쿨버스 "빵 빵빵", 포클레인 "부릉 덜컹"
+    def tone(n,d,g=(1,.45,.3,.12)):t=T(d);return sum(sin(2*pi*hz(n)*(h+1)*t)*q for h,q in enumerate(g))*env(len(t),.015,.05)
+    o['siren']=at(1.95,*[(i*.23,tone(79 if i%2==0 else 74,.24)) for i in range(8)])
+    o['police']=at(1.9,*[(i*.6,say(.62,lambda k:560+420*np.sin(pi*k)**1.2,0,.02,.03,.08)*.9) for i in range(3)])
+    hn=lambda d:tone(65,d,(1,.6,.5,.3,.18))+tone(69,d,(1,.6,.5,.3,.18));o['horn']=at(1.3,(0,hn(.34)),(.52,hn(.16)),(.74,hn(.42)))
+    t=T(1.0);k=t/1.;eng=np.tanh(2*sin(2*pi*np.cumsum(48+40*np.sin(pi*k))/SR)+.7*sin(2*pi*np.cumsum(96+80*np.sin(pi*k))/SR))*(.7+.3*sin(2*pi*15*t))*env(len(t),.05,.3)
+    t2=T(.4);cl=(sin(2*pi*310*t2)+.6*sin(2*pi*523*t2)+.4*sin(2*pi*871*t2))*exp(-t2*16)+.8*sin(2*pi*(110*t2-60*t2*t2))*exp(-t2*14);o['digger']=at(1.7,(0,eng*.8),(.95,cl*.8),(1.2,cl))
+    # 할로윈: 무섭지 않고 웃긴 소리. 호박 "하하하", 유령 "우~우우", 고양이 "야옹", 박쥐 "찍찍 푸드덕", 좀비 "으어~?", 드라큘라 "음하하"
+    ha=lambda f,d=.17:bp(say(d,lambda k:f*(1.08-.2*k),0,.5,.02,.07),300,2600)
+    o['pumpkin']=at(1.4,*[(i*.2,ha(f)) for i,f in enumerate((300,330,360,330,300,270))])
+    o['ghost']=at(1.8,(0,say(.6,lambda k:420+160*np.sin(pi*k),0,.10,.1,.2)),(.62,say(1.1,lambda k:400+260*np.sin(pi*np.clip(k*1.1,0,1)),0,.10,.12,.5)))
+    m=say(.85,lambda k:520+300*np.sin(pi*np.clip(k*1.25,0,1))**.8-120*k,0,.06,.07,.3);km=np.linspace(0,1,len(m));o['meow']=at(1.0,(0,bp(m,350,1300)*(1-km)*1.3+bp(m,900,3200)*np.sin(pi*km)*1.2+m*.25))
+    fl=lambda:bp(noise(int(.09*SR)),200,1400)*np.hanning(int(.09*SR));ch=lambda f:say(.09,lambda k:f+500*np.sin(pi*k),0,.05,.01,.04)
+    o['bat']=at(1.3,(0,ch(1500)),(.13,ch(1650)),(.34,ch(1550)),(.46,ch(1750)),*[(.62+i*.105,fl()*2.2) for i in range(6)])
+    o['zombie']=np.tanh(1.3*at(1.6,(0,say(.7,lambda k:165+25*np.sin(pi*k),.03,.35,.08,.2)),(.72,say(.8,lambda k:160+130*k*k,.03,.35,.06,.25))))
+    o['dracula']=at(1.8,(0,say(.42,lambda k:190+20*k,0,.15,.05,.1)),*[(.5+i*.22,ha(f,.2)) for i,f in enumerate((235,260,235,215,200))])
     return o
-PEAK=dict(grab=.6,drop=.5,snap=.8,bring=.45,choose=.6,hello=.6,tick=.35,win=.8,roar=.7,brachio=.6,tricera=.6,balloon=.6)
+PEAK=dict(grab=.6,drop=.5,snap=.8,bring=.45,choose=.6,hello=.6,tick=.35,win=.8,roar=.7,brachio=.6,tricera=.6,balloon=.6,
+  spino=.65,stego=.6,pterry=.42,siren=.42,police=.42,horn=.45,digger=.6,pumpkin=.55,ghost=.5,meow=.55,bat=.45,zombie=.55,dracula=.55)
 if __name__=='__main__':
     W=sys.argv[1:];pad=int(.1*SR)
     for n,f in(('pick',pick),('play',play)):
