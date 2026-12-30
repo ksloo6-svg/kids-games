@@ -50,7 +50,7 @@ export class Chooser{
   constructor(){this.set([]);}
   set(targets){this.targets=targets;this.cur=null;this.p=0;this.ready=false;this.was=false;}
   tick(hand,dt){                            // 골라지면 그 대상을 돌려준다
-    const inside=(t,pad)=>Math.abs(hand.x-t.x)<t.w/2+pad&&Math.abs(hand.y-t.y)<t.h/2+pad;
+    const inside=(t,pad)=>Math.abs(hand.x-t.x)<t.w/2+pad&&Math.abs(hand.y-t.y)<t.h/2+pad+(t.tall||0);   // tall: 한 줄일 때 위아래로 더 넓게 본다
     const start=hand.closed&&!this.was;this.was=hand.closed;
     if(!hand.active){this.cur=null;this.p=0;return null;}
     if(!hand.closed)this.ready=true;        // 앞 화면에서 쥐고 있던 주먹으로는 고르지 않는다

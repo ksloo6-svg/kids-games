@@ -1,6 +1,6 @@
 /* 그리기 도구: 화면 맞추기, 그림 읽기, 반짝이, 직소 조각 자르기 */
-import {W,H} from './puzzle.js';
-import {BOARD} from './themes.js?v=3';
+import {W,H} from './puzzle.js?v=4';
+import {BOARD} from './themes.js?v=4';
 export const cv=document.getElementById('cv'),g=cv.getContext('2d');
 export const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const v={w:1,h:1,sc:1,ox:0,oy:0,dpr:1};
