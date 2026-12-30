@@ -60,6 +60,28 @@ export function board(q,d,lines=true){ // 판: 흐린 완성 그림 위에 조�
   q.beginPath();q.roundRect(x,y,w,h,18);q.clip();if(i){q.globalAlpha=lines?.3:1;q.drawImage(i,x,y,w,h);q.globalAlpha=1;}q.restore();
   if(lines)for(const p of d.pieces){q.save();q.translate(p.x,p.y);outline(q,d,p.c,p.r);q.lineWidth=5;q.setLineDash([14,12]);q.strokeStyle='rgba(23,64,107,.35)';q.stroke();q.restore();}
 }
+// ---------- 큰 동물 자르기 ----------
+const parts={};
+function layer(w,h,z,f){const c=document.createElement('canvas');c.width=Math.ceil(w*z);c.height=Math.ceil(h*z);const q=c.getContext('2d');q.scale(z,z);f(q);return c;}
+const tint=(q,c,w,h)=>{q.globalCompositeOperation='source-in';q.fillStyle=c;q.fillRect(0,0,w,h);q.globalCompositeOperation='source-over';};
+// 조각 하나: plain(맞춘 뒤, 이음매 없이), edge(들고 다닐 때, 흰 테두리), glow(들어갈 자리 표시)
+export function cutPiece(d,p){
+  const key=d.key+p.id;if(parts[key])return parts[key];const i=pic(d.pic);if(!i)return null;
+  const m=14,w=p.w+2*m,h=p.h+2*m,z=1.4,B=d.box,ox=m+p.w/2-p.cx*B.w,oy=m+p.h/2-p.cy*B.h;
+  const plain=layer(w,h,z,q=>{q.beginPath();p.poly.forEach(([u,t])=>q.lineTo(ox+u*B.w,oy+t*B.h));q.closePath();q.fill();q.lineWidth=2;q.stroke();q.globalCompositeOperation='source-in';q.drawImage(i,ox,oy,B.w,B.h);});
+  const white=layer(w,h,z,q=>{q.drawImage(plain,0,0,w,h);tint(q,'#fff',w,h);}),glow=layer(w,h,z,q=>{q.drawImage(plain,0,0,w,h);tint(q,'#fff27a',w,h);});
+  const edge=layer(w,h,z,q=>{for(let a=0;a<20;a++)q.drawImage(white,Math.cos(a*Math.PI/10)*5,Math.sin(a*Math.PI/10)*5,w,h);q.drawImage(plain,0,0,w,h);});
+  return parts[key]={plain,edge,glow,w,h};
+}
+export function drawCut(d,p,how,x,y,k=1,rot=0){const c=cutPiece(d,p);if(!c)return;g.save();g.translate(x,y);g.rotate(rot);g.scale(k,k);g.drawImage(c[how],-c.w/2,-c.h/2,c.w,c.h);g.restore();}
+// 가운데 회색 그림자와 둘레의 빛
+export function drawShade(d,color){
+  const key=d.key+'shade',B=d.box,m=60,w=B.w+2*m,h=B.h+2*m;
+  if(!parts[key]){const i=pic(d.pic);if(!i)return;const s=layer(w,h,1.2,q=>{q.drawImage(i,m,m,B.w,B.h);tint(q,color,w,h);});
+    parts[key]=layer(w,h,1.2,q=>{q.shadowColor='#fffbd0';for(const b of [46,26,10]){q.shadowBlur=b*1.2;q.drawImage(s,0,0,w,h);}q.shadowColor='transparent';q.drawImage(s,0,0,w,h);});}
+  g.drawImage(parts[key],B.x-m,B.y-m,w,h);
+}
+
 // 고르는 화면의 카드 그림
 const cards={};
 export function card(d,done){
