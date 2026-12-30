@@ -12,9 +12,10 @@ class Euro{
 }
 export class HandTracker{
   constructor(){this.fx=new Euro();this.fy=new Euro();this.reset();}
-  reset(){this.S=0;this.cx=this.cy=null;this.x=.5;this.y=.5;this.closed=false;this.raised=false;this.person=false;this.seen=0;this.since=0;this.want=false;this.last=0;this.side=null;this.open=null;this.fx.reset();this.fy.reset();}
+  reset(){this.S=0;this.cx=this.cy=null;this.x=.5;this.y=.5;this.closed=false;this.raised=false;this.person=false;this.seen=0;this.since=0;this.want=false;this.last=0;this.side=null;this.lock=0;this.open=null;this.fx.reset();this.fy.reset();}
   update(r,now){
     const dt=clamp((now-this.last)/1000,.01,.25);this.last=now;
+    if(r.lock&&r.lock!==this.lock){this.reset();this.lock=r.lock;this.last=now;}   // 새 사람이면 처음부터
     this.person=!!r.pose;if(!r.pose)return this;
     const p=r.pose,mx=(p.ls.x+p.rs.x)/2,my=(p.ls.y+p.rs.y)/2,sw=Math.hypot(p.ls.x-p.rs.x,p.ls.y-p.rs.y);
     // 몸통 길이가 자. 멀리 서도 가까이 서도 같은 만큼 팔을 움직이면 된다
