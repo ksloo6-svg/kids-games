@@ -1,11 +1,11 @@
 /* 화면 흐름: 게임 고르기(home) → 테마 고르기(theme) → 퍼즐 고르기(pick) → 놀이(play). 모두 카메라 손이나 손가락으로 고른다. */
-import {Puzzle,Chooser,W,H} from './puzzle.js?v=4';
-import {Balloons} from './balloon.js?v=5';
-import {THEMES,OLDSET,ROOM,GAMES,BOARD,imagesOf} from './themes.js?v=4';
-import {sfx,music,tryOn} from './sound.js?v=5';
+import {Puzzle,Chooser,W,H} from './puzzle.js?v=6';
+import {Balloons} from './balloon.js?v=6';
+import {THEMES,OLDSET,ROOM,GAMES,BOARD,imagesOf} from './themes.js?v=6';
+import {sfx,music,tryOn} from './sound.js?v=6';
 import {HandTracker} from './hand.js';
 import * as cam from './camera.js';
-import {g,v,cv,still,toGame,need,pic,sprite,shadow,backdrop,drawHole,drawJig,drawCut,drawShade,board,card,star4,star5,burst,drawBits,air} from './view.js?v=4';
+import {g,v,cv,still,toGame,need,pic,sprite,shadow,backdrop,drawHole,drawJig,drawCut,drawShade,board,card,star4,star5,burst,drawBits,air} from './view.js?v=6';
 const $=id=>document.getElementById(id),KG=window.KG,Q=new URLSearchParams(location.search);
 
 // ---------- 저장: 끝낸 퍼즐 ----------
@@ -19,14 +19,14 @@ const hand={x:W/2,y:H/2,closed:false,active:false},shown={x:W/2,y:H/2,a:0,sq:0};
 const ptr={down:false,x:0,y:0,until:0};             // 손가락·마우스
 const track=new HandTracker();let last=null,rate=0,rateAt=0,count=0,lock=0,camOn=false,starting=false,loadP=0,loaded=false,missing=0,wake=null,lockAt=-9;
 const BAL=[0,1,2,3,4,5].map(i=>'bal'+i),BALC=['#ff4d5e','#ff9a2e','#ffd42e','#4fcf5a','#3fa9ff','#a86bff'];let fun=null;   // 색풍선 터뜨리기
-const faces=t=>t.puzzles[0].kind==='cut'?[t.puzzles[0].pic]:t.puzzles[0].pieces.slice(0,2).map(p=>p.id);   // 테마 카드에 나오는 그림
+const faces=t=>t.puzzles[0].kind==='cut'?[t.face||t.puzzles[0].pic]:t.puzzles[0].pieces.slice(0,2).map(p=>p.id);   // 테마 카드에 나오는 그림
 need(['hand_open','hand_fist',ROOM,...GAMES.map(o=>o.toy)]).then(()=>need(THEMES.flatMap(t=>[t.bg,...faces(t)]))).then(()=>need(BAL));  // 첫 화면 그림부터. 나머지는 테마를 고를 때 받는다
 
 // ---------- 화면 바꾸기 ----------
 const HOME={id:'back',x:98,y:98,w:140,h:140,hold:1.5,strict:true};
 // 하나뿐이면 가운데에 크게, 여럿이면 줄 맞춰
-const cardAt=(i,n)=>n===1?{x:W/2,y:440,w:680,h:450}:n<4?{x:W/2+(i-(n-1)/2)*490,y:440,w:460,h:305,tall:130}:{x:455+i%3*440,y:300+(i/3|0)*320,w:400,h:265};
-const themeAt=(i,n)=>n===1?{x:W/2,y:430,w:760,h:470}:{x:505+i%2*590,y:270+(i/2|0)*350,w:520,h:310};
+const cardAt=(i,n)=>n===1?{x:W/2,y:440,w:680,h:450}:n<4?{x:W/2+(i-(n-1)/2)*490,y:440,w:460,h:305,tall:130}:n===4?{x:512+i%2*576,y:270+(i/2|0)*340,w:460,h:305}:{x:455+i%3*440,y:300+(i/3|0)*320,w:400,h:265};
+const themeAt=(i,n)=>n===1?{x:W/2,y:430,w:760,h:470}:n===3?{x:W/2+(i-1)*490,y:440,w:460,h:330,tall:130}:{x:505+i%2*590,y:270+(i/2|0)*350,w:520,h:310};
 // 게임이 하나뿐이면 장난감 옆에서 쥐어도 골라지게 넓게 본다(w 860)
 // 방 그림은 화면을 꽉 채우며 커지므로, 받침대 위 자리를 그때그때 잰다(그림 안 받침대 윗면: 800,722)
 function toyAt(o){const k=Math.max(v.w/W,v.h/H);o.x=W/2;o.y=(v.h-(H-705)*k-v.oy)/v.sc-o.h/2;return o;}
@@ -209,11 +209,13 @@ function friends(def,t,win){
     else if(win>.4)y-=Math.abs(Math.sin((win-.4)*4.4+i))*60;
     sprite(f.id,x,y,f.size,r,flip,1+(f.fly?0:Math.sin(t*2.4+i)*.02));});
 }
-// 다 맞춘 큰 동물: 통통 뛰고 몸을 흔든다
+// 다 맞춘 큰 그림: 통통 뛰거나(기본), 자동차는 부릉부릉 좌우로 달리고(drive), 날개 달린 친구는 둥실 떠오른다(fly)
 function whole(def,t,win){
-  const B=def.box,i=pic(def.pic);if(!i)return;const u=win-.35,j=Math.max(0,1-u/3.2)*.7+.3,h=Math.abs(Math.sin(u*3.6)),sq=(h<.25?(.25-h)*.35:-.02)*j;
-  g.save();g.translate(B.x+B.w*.55,B.y+B.h);g.fillStyle='rgba(20,60,40,.22)';g.beginPath();g.ellipse(0,-14,B.w*(.34-h*.06),24,0,0,7);g.fill();
-  g.translate(0,-h*70*j);g.rotate(Math.sin(u*3.6)*.05*j);g.scale(1+sq,1-sq);shadow('rgba(6,40,80,.3)',22,12);g.drawImage(i,-B.w*.55,-B.h,B.w,B.h);g.restore();
+  const B=def.box,i=pic(def.pic);if(!i)return;const u=win-.35,j=Math.max(0,1-u/3.2)*.7+.3,m=def.move,go=Math.min(1,u/.6);
+  const h=m==='drive'?Math.abs(Math.sin(u*17))*.07:m==='fly'?(.75+Math.sin(u*2.6)*.35)*go:Math.abs(Math.sin(u*3.6)),sq=m?Math.sin(u*(m==='fly'?7:17))*.012:(h<.25?(.25-h)*.35:-.02)*j;
+  const dx=m==='drive'?Math.sin(u*2.1)*130*j:m==='fly'?Math.sin(u*1.7)*70*j:0,tilt=m==='drive'?-Math.cos(u*2.1)*.03*j:Math.sin(u*(m==='fly'?1.7:3.6))*.05*j;
+  g.save();g.translate(B.x+B.w*.55+dx,B.y+B.h);g.fillStyle='rgba(20,60,40,.22)';g.beginPath();g.ellipse(0,-14,B.w*(.34-h*.06),24,0,0,7);g.fill();
+  g.translate(0,-h*70*(m==='fly'?1:j));g.rotate(tilt);g.scale(1+sq,1-sq);shadow('rgba(6,40,80,.3)',22,12);g.drawImage(i,-B.w*.55,-B.h,B.w,B.h);g.restore();
 }
 function drawPlay(t,now,dt){
   const def=puzzle.def,jig=def.kind==='jig',cut=def.kind==='cut',win=puzzle.finished?(now-puzzle.finished)/1000:0;
@@ -229,7 +231,7 @@ function drawPlay(t,now,dt){
   if(jig&&win>.5){g.save();const s=1+Math.sin(Math.min(1,(win-.5)*2)*Math.PI)*.05,cx=BOARD.x+BOARD.w/2,cy=BOARD.y+BOARD.h/2;g.translate(cx,cy);g.scale(s,s);g.translate(-cx,-cy);g.globalAlpha=Math.min(1,(win-.5)*2);board(g,def,false);g.restore();}
   const order=[...puzzle.pieces].sort((a,b)=>(a.done?0:1)-(b.done?0:1));
   for(const p of order){if(!p.out)continue;if(jig&&win>1||cut&&win>.35)continue;
-    const held=puzzle.held===p,near=puzzle.near===p,since=(now-p.doneAt)/1000,target=p.done?1:held?1.05:(cut?Math.min(WAIT.cut,370/p.w):WAIT[def.kind])*(near?1.09:1);
+    const held=puzzle.held===p,near=puzzle.near===p,since=(now-p.doneAt)/1000,target=p.done?1:held?1.05:(cut?Math.min(WAIT.cut,370/p.w,240/p.h):WAIT[def.kind])*(near?1.09:1);
     p.k=(p.k===undefined?.2:p.k)+(target-(p.k===undefined?.2:p.k))*(1-Math.exp(-dt*12));let y=p.y,r=0,sx=1,sy=1;
     if(p.done&&cut){p.k=1;if(since<.3)p.k=1+Math.sin(since/.3*Math.PI)*.07;}
     else if(p.done){const q=since<.5?Math.sin(since*Math.PI*4)*(jig?.04:.12)*(1-since*2):0;sx=1+q;sy=1-q;if(!jig&&win>.4){const i=def.pieces.findIndex(d=>d.id===p.id);y+=-Math.abs(Math.sin((win-.4)*4+i*.7))*46;r=Math.sin((win-.4)*4+i)*.12;}}

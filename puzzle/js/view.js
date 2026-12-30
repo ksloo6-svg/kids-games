@@ -1,6 +1,6 @@
 /* 그리기 도구: 화면 맞추기, 그림 읽기, 반짝이, 직소 조각 자르기 */
-import {W,H} from './puzzle.js?v=4';
-import {BOARD} from './themes.js?v=4';
+import {W,H} from './puzzle.js?v=6';
+import {BOARD} from './themes.js?v=6';
 export const cv=document.getElementById('cv'),g=cv.getContext('2d');
 export const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const v={w:1,h:1,sc:1,ox:0,oy:0,dpr:1};
@@ -64,10 +64,14 @@ export function board(q,d,lines=true){ // 판: 흐린 완성 그림 위에 조�
 }
 // ---------- 큰 동물 자르기 ----------
 const parts={};
+// 만들어 둔 그림은 지금 것만 남긴다: 아이폰은 캔버스 메모리가 모자라면 그림이 까맣게 나온다
+const owner=new Map();
+function keep(store,who){if(owner.get(store)===who)return;owner.set(store,who);for(const k in store){for(const c of store[k].getContext?[store[k]]:[store[k].plain,store[k].edge,store[k].glow])c.width=c.height=0;delete store[k];}}
 function layer(w,h,z,f){const c=document.createElement('canvas');c.width=Math.ceil(w*z);c.height=Math.ceil(h*z);const q=c.getContext('2d');q.scale(z,z);f(q);return c;}
 const tint=(q,c,w,h)=>{q.globalCompositeOperation='source-in';q.fillStyle=c;q.fillRect(0,0,w,h);q.globalCompositeOperation='source-over';};
 // 조각 하나: plain(맞춘 뒤, 이음매 없이), edge(들고 다닐 때, 흰 테두리), glow(들어갈 자리 표시)
 export function cutPiece(d,p){
+  keep(parts,d.key);
   const key=d.key+p.id;if(parts[key])return parts[key];const i=pic(d.pic);if(!i)return null;
   const m=14,w=p.w+2*m,h=p.h+2*m,z=1.4,B=d.box,ox=m+p.w/2-p.cx*B.w,oy=m+p.h/2-p.cy*B.h;
   const plain=layer(w,h,z,q=>{q.beginPath();p.poly.forEach(([u,t])=>q.lineTo(ox+u*B.w,oy+t*B.h));q.closePath();q.fill();q.lineWidth=2;q.stroke();q.globalCompositeOperation='source-in';q.drawImage(i,ox,oy,B.w,B.h);});
@@ -78,6 +82,7 @@ export function cutPiece(d,p){
 export function drawCut(d,p,how,x,y,k=1,rot=0){const c=cutPiece(d,p);if(!c)return;g.save();g.translate(x,y);g.rotate(rot);g.scale(k,k);g.drawImage(c[how],-c.w/2,-c.h/2,c.w,c.h);g.restore();}
 // 가운데 회색 그림자와 둘레의 빛
 export function drawShade(d,color){
+  keep(parts,d.key);
   const key=d.key+'shade',B=d.box,m=60,w=B.w+2*m,h=B.h+2*m;
   if(!parts[key]){const i=pic(d.pic);if(!i)return;const s=layer(w,h,1.2,q=>{q.drawImage(i,m,m,B.w,B.h);tint(q,color,w,h);});
     parts[key]=layer(w,h,1.2,q=>{q.shadowColor='#fffbd0';for(const b of [46,26,10]){q.shadowBlur=b*1.2;q.drawImage(s,0,0,w,h);}q.shadowColor='transparent';q.drawImage(s,0,0,w,h);});}
@@ -87,6 +92,7 @@ export function drawShade(d,color){
 // 고르는 화면의 카드 그림
 const cards={};
 export function card(d,done){
+  keep(cards,d.theme.id);
   const key=d.key+done;if(cards[key])return cards[key];
   if(![d.theme.bg,...(d.pic?[d.pic]:d.pieces.map(p=>p.id))].every(pic))return null;
   const z=d.kind==='cut'?2.6:1.6,w=400,h=265,c=document.createElement('canvas');c.width=w*z;c.height=h*z;const q=c.getContext('2d');q.scale(z,z);
