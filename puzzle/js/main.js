@@ -53,7 +53,9 @@ function chosen(t){
 }
 
 // ---------- 위쪽 버튼과 안내 글 ----------
-const home=KG.home($('left')),snd=KG.soundButton(),camB=document.createElement('button');
+// 🎮는 이든 게임 모음이 아니라 모션 게임 목록(../motion/)으로 간다
+const home=Object.assign(document.createElement('a'),{className:'kg-home',href:'../motion/',textContent:'🎮',onclick:e=>{e.preventDefault();location.href='../motion/?r='+Date.now();}});home.setAttribute('aria-label','모션 게임 목록');$('left').append(home);
+const snd=KG.soundButton(),camB=document.createElement('button');
 camB.textContent='📷';camB.setAttribute('aria-label','카메라로 하기');camB.hidden=true;camB.onclick=()=>startCamera();$('right').append(camB,snd);
 function say(t,ms){const s=$('say');clearTimeout(say.t);s.textContent='';s.hidden=!t;if(!t)return;s.append(t);if(ms)say.t=setTimeout(()=>s.hidden=true,ms);}
 const touched=()=>navigator.userActivation?navigator.userActivation.hasBeenActive:touched.v;

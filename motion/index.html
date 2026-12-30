@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#efe9ff">
+<title>마법 손 놀이터</title>
+<!-- 카메라로 손을 알아보는 게임만 모은 목록. 이든 게임 모음(../index.html)과 서로 잇지 않는다. 새 모션 게임은 .shelf에 카드를 더한다. -->
+<meta name="apple-mobile-web-app-title" content="마법 손 놀이터">
+<link rel="icon" type="image/png" href="../puzzle/icon-192.png">
+<link rel="apple-touch-icon" href="../puzzle/apple-touch-icon.png">
+<script src="../common/kids.js?v=1"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+:root{--ink:#2f2756;--muted:#6a6192}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;background:linear-gradient(#efe9ff,#d9f4ff);color:var(--ink);font-family:'Jua',system-ui,sans-serif;
+  padding:calc(env(safe-area-inset-top,0px) + 24px) calc(env(safe-area-inset-right,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 24px) calc(env(safe-area-inset-left,0px) + 16px)}
+h1{margin:8px 56px 6px;text-align:center;font-size:clamp(30px,8vw,46px);font-weight:400;text-wrap:balance}
+p{margin:0 auto 24px;text-align:center;font-size:18px;color:var(--muted);text-wrap:balance}
+.shelf{display:flex;flex-wrap:wrap;justify-content:center;gap:20px;max-width:760px;margin:0 auto}
+.game{flex:0 1 230px;display:flex;flex-direction:column;align-items:center;gap:12px;background:#fff;border-radius:32px;padding:18px 16px;text-decoration:none;color:inherit;
+  border:4px solid var(--c,#b9a5ff);box-shadow:0 7px 0 var(--c,#b9a5ff);transition:transform .1s;-webkit-tap-highlight-color:transparent}
+.game:nth-child(4n+2){--c:#8fd8f5}.game:nth-child(4n+3){--c:#ffc56e}.game:nth-child(4n){--c:#ff9fbd}
+.game:active{transform:translateY(5px);box-shadow:0 2px 0 var(--c,#b9a5ff)}
+.game:focus-visible,.reload:focus-visible{outline:4px solid #5a3fd6;outline-offset:4px}
+.game img{width:100%;aspect-ratio:1;border-radius:24%}
+.game span{font-size:26px;text-align:center}
+.reload{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:calc(env(safe-area-inset-right,0px) + 14px);width:52px;height:52px;border:0;border-radius:50%;background:#fff;box-shadow:0 5px 0 rgba(47,39,86,.14);font-size:26px;line-height:52px;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+@media(max-height:480px){body{padding-top:calc(env(safe-area-inset-top,0px) + 8px)}h1{font-size:32px;margin-bottom:2px}p{margin-bottom:12px;font-size:16px}.game{flex-basis:auto;padding:12px 18px;gap:8px;border-radius:26px}.game img{width:min(48vh,190px)}.game span{font-size:22px}}
+</style>
+</head>
+<body>
+<button class="reload" id="reload" aria-label="새로고침">🔄</button>
+<h1>마법 손 놀이터</h1>
+<p>폰을 세워 두고 2m 앞에서 손으로 놀아요</p>
+<main class="shelf">
+  <a class="game" href="../puzzle/">
+    <img src="../puzzle/cover.webp" alt="">
+    <span>마법 손 퍼즐</span>
+  </a>
+</main>
+<script>
+document.getElementById('reload').onclick=()=>location.replace(location.pathname+'?r='+Date.now());
+// 여기서 연 게임에는 🎮(이 목록으로) 버튼이 보이도록 표시를 남긴다. 주소 끝의 숫자는 늘 새 판을 받기 위한 것
+document.querySelectorAll('a.game').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();try{sessionStorage.setItem('kg-from-list','1');}catch(_){}location.href=a.getAttribute('href')+'?r='+Date.now();}));
+</script>
+</body>
+</html>
