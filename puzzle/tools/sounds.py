@@ -99,9 +99,24 @@ def fxs():
     o['bat']=at(1.3,(0,ch(1500)),(.13,ch(1650)),(.34,ch(1550)),(.46,ch(1750)),*[(.62+i*.105,fl()*2.2) for i in range(6)])
     o['zombie']=np.tanh(1.3*at(1.6,(0,say(.7,lambda k:165+25*np.sin(pi*k),.03,.35,.08,.2)),(.72,say(.8,lambda k:160+130*k*k,.03,.35,.06,.25))))
     o['dracula']=at(1.8,(0,say(.42,lambda k:190+20*k,0,.15,.05,.1)),*[(.5+i*.22,ha(f,.2)) for i,f in enumerate((235,260,235,215,200))])
+    # 우주: 로켓 "쓔우웅", 우주비행사 "삐빅 야호", 비행접시 "위용위용", 외계인 "뾰로롱 뿅", 로봇 "삐뽀삐삐", 고리 행성 "반짝반짝"
+    t=T(1.9);n=len(t);k=t/1.9;o['rocket']=at(1.9,(0,(.9*lp(noise(n),900)*(.35+.65*np.sin(pi*np.clip(k*1.05,0,1)))+.5*sin(2*pi*np.cumsum(110+520*k**1.6)/SR)*np.sin(pi*k)**.7)*env(n,.12,.6)))
+    o['astro']=at(1.7,(0,tone(88,.09,(1,.2))),(.13,tone(88,.09,(1,.2))),(.42,say(.3,lambda k:430+90*k,0,.12,.03,.05)),(.72,say(.75,lambda k:620+80*np.sin(pi*k)-90*k,0,.12,.03,.35)))
+    t=T(1.9);k=t/1.9;o['ufo']=sin(2*pi*np.cumsum(620+190*sin(2*pi*3.2*t)+160*np.sin(pi*k))/SR)*env(len(t),.15,.5)*.8+.25*sin(2*pi*np.cumsum(1240+380*sin(2*pi*3.2*t))/SR)*env(len(t),.2,.6)
+    o['alien']=at(1.6,*[(i*.09,say(.11,lambda k,f=f:f*(1+.35*k),0,.05,.01,.04)) for i,f in enumerate((420,560,480,700,610,840))],(.72,say(.32,lambda k:520+500*k,0,.05,.02,.1)),(1.1,say(.4,lambda k:900-420*k,0,.05,.02,.18)))
+    sq=lambda n_,d:np.tanh(3*sin(2*pi*hz(n_)*T(d)))*env(len(T(d)),.006,.03);o['robot']=at(1.6,(0,sq(76,.13)),(.18,sq(71,.13)),(.36,sq(79,.1)),(.5,sq(79,.1)),(.78,sq(72,.12)),(.94,sq(76,.12)),(1.1,sq(84,.3)))
+    o['twinkle']=seq(1.9,[(i*.1,n_,.5+.04*i) for i,n_ in enumerate((76,79,83,88,86,91,95,100))]+[(.95,103,.4),(1.1,100,.35)],bell,1.2)
+    # 동물: 사자 "어흥", 코끼리 "뿌우우", 기린 "음~ 냠냠", 악어 "크르르 딱딱", 원숭이 "우끼끼", 판다 "아삭아삭 음~"
+    o['lion']=np.tanh(1.5*at(1.5,(0,say(.35,lambda k:190+40*k,.05,.4,.05,.1)),(.33,say(1.1,lambda k:215+80*np.sin(pi*np.clip(k*1.6,0,1))-70*k,.09,.55,.04,.6))))
+    m=say(1.35,lambda k:330+330*np.sin(pi*np.clip(k*1.15,0,1))**.7+30*sin(2*pi*5*k),.03,.25,.05,.4);o['elephant']=np.tanh(1.6*(bp(m,400,2600)+.5*m))
+    nom=lambda f:say(.16,lambda k:f+60*np.sin(pi*k),0,.3,.03,.07);o['giraffe']=at(1.7,(0,say(.7,lambda k:300+70*np.sin(pi*k),0,.06,.12,.25)),(.8,nom(280)),(1.02,nom(310)),(1.24,nom(280)))
+    ck=lambda:(bp(noise(int(.09*SR)),900,3200)*1.6+sin(2*pi*330*T(.09)[:int(.09*SR)]))*exp(-np.arange(int(.09*SR))/SR*60);o['croc']=at(1.5,(0,np.tanh(1.4*say(.75,lambda k:120+35*np.sin(pi*k),.12,.6,.08,.25))),(.82,ck()),(1.02,ck()),(1.22,ck()))
+    o['monkey']=at(1.5,(0,say(.24,lambda k:430+160*k,0,.12,.03,.05)),*[(.3+i*.17,say(.14,lambda k,f=f:f+420*np.sin(pi*k),0,.12,.015,.05)) for i,f in enumerate((820,900,860,980,900))])
+    cr=lambda g=1.:g*bp(noise(int(.13*SR)),1500,5200)*exp(-np.arange(int(.13*SR))/SR*32)*(.6+.4*np.sign(sin(2*pi*58*np.arange(int(.13*SR))/SR)));o['panda']=at(1.8,(0,cr(1.1)),(.2,cr(.8)),(.42,cr(1.)),(.62,cr(.7)),(.95,say(.75,lambda k:270+90*np.sin(pi*k),0,.06,.1,.3)*.6))
     return o
 PEAK=dict(grab=.6,drop=.5,snap=.8,bring=.45,choose=.6,hello=.6,tick=.35,win=.8,roar=.7,brachio=.6,tricera=.6,balloon=.6,
-  spino=.65,stego=.6,pterry=.42,siren=.42,police=.42,horn=.45,digger=.6,pumpkin=.55,ghost=.5,meow=.55,bat=.45,zombie=.55,dracula=.55)
+  spino=.65,stego=.6,pterry=.42,siren=.42,police=.42,horn=.45,digger=.6,pumpkin=.55,ghost=.5,meow=.55,bat=.45,zombie=.55,dracula=.55,
+  rocket=.55,astro=.5,ufo=.38,alien=.45,robot=.32,twinkle=.5,lion=.65,elephant=.5,giraffe=.55,croc=.6,monkey=.45,panda=.5)
 if __name__=='__main__':
     W=sys.argv[1:];pad=int(.1*SR)
     for n,f in(('pick',pick),('play',play)):

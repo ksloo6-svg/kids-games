@@ -1,11 +1,11 @@
 /* 화면 흐름: 게임 고르기(home) → 테마 고르기(theme) → 퍼즐 고르기(pick) → 놀이(play). 모두 카메라 손이나 손가락으로 고른다. */
-import {Puzzle,Chooser,W,H} from './puzzle.js?v=6';
-import {Balloons} from './balloon.js?v=6';
-import {THEMES,OLDSET,ROOM,GAMES,BOARD,imagesOf} from './themes.js?v=6';
-import {sfx,music,tryOn} from './sound.js?v=6';
+import {Puzzle,Chooser,W,H} from './puzzle.js?v=7';
+import {Balloons} from './balloon.js?v=7';
+import {THEMES,OLDSET,ROOM,GAMES,BOARD,imagesOf} from './themes.js?v=7';
+import {sfx,music,tryOn} from './sound.js?v=7';
 import {HandTracker} from './hand.js';
 import * as cam from './camera.js';
-import {g,v,cv,still,toGame,need,pic,sprite,shadow,backdrop,drawHole,drawJig,drawCut,drawShade,board,card,star4,star5,burst,drawBits,air} from './view.js?v=6';
+import {g,v,cv,still,toGame,need,pic,sprite,shadow,backdrop,drawHole,drawJig,drawCut,drawShade,board,card,star4,star5,burst,drawBits,air} from './view.js?v=7';
 const $=id=>document.getElementById(id),KG=window.KG,Q=new URLSearchParams(location.search);
 
 // ---------- 저장: 끝낸 퍼즐 ----------
@@ -26,7 +26,7 @@ need(['hand_open','hand_fist',ROOM,...GAMES.map(o=>o.toy)]).then(()=>need(THEMES
 const HOME={id:'back',x:98,y:98,w:140,h:140,hold:1.5,strict:true};
 // 하나뿐이면 가운데에 크게, 여럿이면 줄 맞춰
 const cardAt=(i,n)=>n===1?{x:W/2,y:440,w:680,h:450}:n<4?{x:W/2+(i-(n-1)/2)*490,y:440,w:460,h:305,tall:130}:n===4?{x:512+i%2*576,y:270+(i/2|0)*340,w:460,h:305}:{x:455+i%3*440,y:300+(i/3|0)*320,w:400,h:265};
-const themeAt=(i,n)=>n===1?{x:W/2,y:430,w:760,h:470}:n===3?{x:W/2+(i-1)*490,y:440,w:460,h:330,tall:130}:{x:505+i%2*590,y:270+(i/2|0)*350,w:520,h:310};
+const themeAt=(i,n)=>n===1?{x:W/2,y:430,w:760,h:470}:n===3?{x:W/2+(i-1)*490,y:440,w:460,h:330,tall:130}:n===4?{x:505+i%2*590,y:270+(i/2|0)*350,w:520,h:310}:{x:(i>2&&n===5?675:455)+i%3*440,y:300+(i/3|0)*320,w:400,h:265};
 // 게임이 하나뿐이면 장난감 옆에서 쥐어도 골라지게 넓게 본다(w 860)
 // 방 그림은 화면을 꽉 채우며 커지므로, 받침대 위 자리를 그때그때 잰다(그림 안 받침대 윗면: 800,722)
 function toyAt(o){const k=Math.max(v.w/W,v.h/H);o.x=W/2;o.y=(v.h-(H-705)*k-v.oy)/v.sc-o.h/2;return o;}
@@ -209,9 +209,17 @@ function friends(def,t,win){
     else if(win>.4)y-=Math.abs(Math.sin((win-.4)*4.4+i))*60;
     sprite(f.id,x,y,f.size,r,flip,1+(f.fly?0:Math.sin(t*2.4+i)*.02));});
 }
-// 다 맞춘 큰 그림: 통통 뛰거나(기본), 자동차는 부릉부릉 좌우로 달리고(drive), 날개 달린 친구는 둥실 떠오른다(fly)
+function launch(B,i,u){                                             // 부르르 떨다가 → 위로 쓩 → 위에서 살살 내려와 둥실
+  const up=B.y+B.h+260,a=Math.max(0,Math.min(1,(u-.45)/1.05)),b=Math.max(0,Math.min(1,(u-1.65)/1.5)),off=u<1.65?a*a*a*up:(1-b)*(1-b)*up+Math.sin((u-1.65)*2.4)*14*b;
+  const shake=u<1.1?Math.sin(u*70)*5:0,x=B.x+B.w/2+shake,y=B.y+B.h-off;
+  if(u<1.5||b>0&&b<1){g.fillStyle='rgba(255,255,255,.55)';for(let k=0;k<9;k++){const q=(u*1.6+k/9)%1,s=k%2?1:-1;g.globalAlpha=(1-q)*(u<1.5?.8:.35);g.beginPath();g.arc(B.x+B.w/2+s*(30+q*(120+k*14)),B.y+B.h-8-q*26,16+q*34,0,7);g.fill();}g.globalAlpha=1;}
+  g.save();g.translate(x,y);g.rotate(u>1.65?Math.sin(u*1.7)*.04*b:0);shadow('rgba(6,40,80,.3)',22,12);g.drawImage(i,-B.w/2,-B.h,B.w,B.h);g.restore();
+}
+// 다 맞춘 큰 그림: 통통 뛰거나(기본), 자동차는 부릉부릉 좌우로 달리고(drive), 날개 달린 친구는 둥실 떠오르고(fly), 로켓은 하늘로 날아갔다가 내려온다(launch)
 function whole(def,t,win){
-  const B=def.box,i=pic(def.pic);if(!i)return;const u=win-.35,j=Math.max(0,1-u/3.2)*.7+.3,m=def.move,go=Math.min(1,u/.6);
+  const B=def.box,i=pic(def.pic);if(!i)return;let u=win-.35;
+  if(def.move==='launch'){launch(B,i,u);return;}
+  const j=Math.max(0,1-u/3.2)*.7+.3,m=def.move,go=Math.min(1,u/.6);
   const h=m==='drive'?Math.abs(Math.sin(u*17))*.07:m==='fly'?(.75+Math.sin(u*2.6)*.35)*go:Math.abs(Math.sin(u*3.6)),sq=m?Math.sin(u*(m==='fly'?7:17))*.012:(h<.25?(.25-h)*.35:-.02)*j;
   const dx=m==='drive'?Math.sin(u*2.1)*130*j:m==='fly'?Math.sin(u*1.7)*70*j:0,tilt=m==='drive'?-Math.cos(u*2.1)*.03*j:Math.sin(u*(m==='fly'?1.7:3.6))*.05*j;
   g.save();g.translate(B.x+B.w*.55+dx,B.y+B.h);g.fillStyle='rgba(20,60,40,.22)';g.beginPath();g.ellipse(0,-14,B.w*(.34-h*.06),24,0,0,7);g.fill();

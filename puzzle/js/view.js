@@ -1,6 +1,6 @@
 /* 그리기 도구: 화면 맞추기, 그림 읽기, 반짝이, 직소 조각 자르기 */
-import {W,H} from './puzzle.js?v=6';
-import {BOARD} from './themes.js?v=6';
+import {W,H} from './puzzle.js?v=7';
+import {BOARD} from './themes.js?v=7';
 export const cv=document.getElementById('cv'),g=cv.getContext('2d');
 export const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const v={w:1,h:1,sc:1,ox:0,oy:0,dpr:1};
@@ -123,6 +123,8 @@ export function air(kind,t,dt){
   if(kind==='bubble'){
     g.save();g.globalAlpha=.1;g.fillStyle='#fff';for(let i=0;i<4;i++){const x=180+i*420+Math.sin(t*.25+i)*60;g.beginPath();g.moveTo(x,-300);g.lineTo(x+110,-300);g.lineTo(x-90,H);g.lineTo(x-330,H);g.fill();}g.restore();
     for(const u of motes){u.y-=u.v*dt;if(u.y<-40){u.y=H+40;u.x=Math.random()*W;}const x=u.x+Math.sin(t+u.p)*14;g.globalAlpha=.5;g.lineWidth=3;g.strokeStyle='#fff';g.beginPath();g.arc(x,u.y,u.r,0,7);g.stroke();g.globalAlpha=.7;g.fillStyle='#fff';g.beginPath();g.arc(x-u.r*.35,u.y-u.r*.35,u.r*.2,0,7);g.fill();}
+  }else if(kind==='star'){  // 별: 제자리에서 반짝이며 아주 천천히 흐른다
+    for(const u of motes){u.x+=u.v*.12*dt;if(u.x>W+20)u.x=-20;g.globalAlpha=.25+.6*Math.abs(Math.sin(t*.9+u.p));g.fillStyle=['#fff6c8','#ffffff','#bfe6ff'][u.r%3|0];star4(u.x,u.y*.62,u.r*.62,u.p*.2);}
   }else for(const u of motes){  // 눈, 나뭇잎, 꽃가루: 위에서 아래로
     u.y+=u.v*(kind==='snow'?1.5:.9)*dt;if(u.y>H+40){u.y=-40;u.x=Math.random()*W;}const x=u.x+Math.sin(t*.8+u.p)*40;
     g.globalAlpha=.8;g.fillStyle=kind==='snow'?'#fff':kind==='leaf'?['#7ed957','#ffd23f','#4cb86a'][u.r%3|0]:['#ffb36b','#ffe08a','#ff8f6b'][u.r%3|0];
