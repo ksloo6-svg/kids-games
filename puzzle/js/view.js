@@ -11,7 +11,8 @@ export const toGame=e=>({x:(e.clientX-v.ox)/v.sc,y:(e.clientY-v.oy)/v.sc});
 
 const img={};
 export function need(names){return Promise.all(names.map(n=>{if(!img[n]){img[n]=new Image();img[n].src=`img/${n}.webp`;}return img[n].decode().catch(()=>{});}));}
-export const pic=n=>img[n]&&img[n].naturalWidth?img[n]:null;
+// 크기(naturalWidth)는 그림이 다 오기 전에도 나온다. 그때 조각을 만들면 까맣게 굳으므로 complete까지 본다
+export const pic=n=>img[n]&&img[n].complete&&img[n].naturalWidth?img[n]:null;
 // size는 긴 쪽 길이
 export function sprite(n,x,y,size,rot=0,sx=1,sy=1){const i=pic(n);if(!i)return;const k=size/Math.max(i.naturalWidth,i.naturalHeight),w=i.naturalWidth*k,h=i.naturalHeight*k;
   g.save();g.translate(x,y);g.rotate(rot);g.scale(sx,sy);g.drawImage(i,-w/2,-h/2,w,h);g.restore();}

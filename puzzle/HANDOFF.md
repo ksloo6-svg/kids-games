@@ -41,5 +41,5 @@
 
 ## 확인
 - `?test`: `window.__p`로 상태 보기. `?info`: 1초에 손을 몇 번 보는지 표시. `?finger`: 카메라 없이 시작. `?gpu`: 그래픽 칩으로 인식(비교용)
-- 가짜 카메라 시험 도구는 프로젝트 파일 `puzzle/recognition-test/`. 두 사람 영상(`mk2.py`, `lock.cjs`), 손으로 고르기(`choose.cjs`), 처음부터 끝까지(`hand.cjs`), 큰 동물 퍼즐(`cut.cjs 844x390`, 진짜 인식은 `cutcam.cjs`, 소리는 `cutsnd.cjs`). `f3.cjs`·`choose.cjs`·`hand.cjs`·`snd.cjs`는 예전 24개용이라 주소에 `&old`를 붙여야 한다
+- 가짜 카메라 시험 도구는 프로젝트 파일 `puzzle/recognition-test/`. 두 사람 영상(`mk2.py`, `lock.cjs`), 손으로 고르기(`choose.cjs`), 처음부터 끝까지(`hand.cjs`), 큰 동물 퍼즐(`cut.cjs 844x390`, 진짜 인식은 `cutcam.cjs`, 소리는 `cutsnd.cjs`, 느린 인터넷 흉내는 `slow.py`와 `slow.cjs`. 컴퓨터 안에서만 시험하면 그림이 늦게 올 때의 문제가 안 보인다). `f3.cjs`·`choose.cjs`·`hand.cjs`·`snd.cjs`는 예전 24개용이라 주소에 `&old`를 붙여야 한다
 - 아직 모르는 것: 실제 두 사람 앞에서의 고정, 어두운 방, 여러 폰의 속도, TV 미러링 지연
