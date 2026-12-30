@@ -1,10 +1,10 @@
 /* 화면 흐름: 게임 고르기(home) → 테마 고르기(theme) → 퍼즐 고르기(pick) → 놀이(play). 모두 카메라 손이나 손가락으로 고른다. */
-import {Puzzle,Chooser,W,H} from './puzzle.js';
-import {THEMES,OLDSET,ROOM,GAMES,BOARD,imagesOf} from './themes.js?v=3';
-import {sfx,music,tryOn} from './sound.js';
+import {Puzzle,Chooser,W,H} from './puzzle.js?v=4';
+import {THEMES,OLDSET,ROOM,GAMES,BOARD,imagesOf} from './themes.js?v=4';
+import {sfx,music,tryOn} from './sound.js?v=4';
 import {HandTracker} from './hand.js';
 import * as cam from './camera.js';
-import {g,v,cv,still,toGame,need,pic,sprite,shadow,backdrop,drawHole,drawJig,drawCut,drawShade,board,card,star4,star5,burst,drawBits,air} from './view.js?v=3';
+import {g,v,cv,still,toGame,need,pic,sprite,shadow,backdrop,drawHole,drawJig,drawCut,drawShade,board,card,star4,star5,burst,drawBits,air} from './view.js?v=4';
 const $=id=>document.getElementById(id),KG=window.KG,Q=new URLSearchParams(location.search);
 
 // ---------- 저장: 끝낸 퍼즐 ----------
@@ -23,14 +23,15 @@ need(['hand_open','hand_fist',ROOM,...GAMES.map(o=>o.toy)]).then(()=>need(THEMES
 // ---------- 화면 바꾸기 ----------
 const HOME={id:'back',x:98,y:98,w:140,h:140,hold:1.5,strict:true};
 // 하나뿐이면 가운데에 크게, 여럿이면 줄 맞춰
-const cardAt=(i,n)=>n===1?{x:W/2,y:440,w:680,h:450}:n<4?{x:W/2+(i-(n-1)/2)*470,y:440,w:430,h:285}:{x:455+i%3*440,y:300+(i/3|0)*320,w:400,h:265};
+const cardAt=(i,n)=>n===1?{x:W/2,y:440,w:680,h:450}:n<4?{x:W/2+(i-(n-1)/2)*490,y:440,w:460,h:305,tall:130}:{x:455+i%3*440,y:300+(i/3|0)*320,w:400,h:265};
 const themeAt=(i,n)=>n===1?{x:W/2,y:430,w:760,h:470}:{x:505+i%2*590,y:270+(i/2|0)*350,w:520,h:310};
 // 게임이 하나뿐이면 장난감 옆에서 쥐어도 골라지게 넓게 본다(w 860)
 // 방 그림은 화면을 꽉 채우며 커지므로, 받침대 위 자리를 그때그때 잰다(그림 안 받침대 윗면: 800,722)
 function toyAt(o){const k=Math.max(v.w/W,v.h/H);o.x=W/2;o.y=(v.h-(H-705)*k-v.oy)/v.sc-o.h/2;return o;}
+let born=-9,plain=true;                             // 화면이 열린 때, 뒤로 와서 등장 움직임이 필요 없는지
 let since=0;                                        // 이 화면에서 고르지 않고 있은 시간(초). 오래되면 시범을 보여 준다
 function show(m){
-  mode=m;buttons=false;rest=0;since=0;
+  mode=m;buttons=false;rest=0;since=0;born=performance.now()/1000;
   if(m!=='play')puzzle=null;
   if(m==='home')chooser.set(GAMES.map(o=>toyAt({id:o,w:GAMES.length>1?440:860,h:440,hold:.6})));
   if(m==='theme')chooser.set([...THEMES.map((t,i)=>({id:t,...themeAt(i,THEMES.length),hold:.6})),...(OLDSET?[]:[HOME])]);
@@ -50,14 +51,52 @@ function play(def){
   });
   show('play');
 }
+// 고르면: 톡 튀고(POP) → 고른 그림 안으로 빨려 들어가며 다음 화면이 열린다(MOVE). 뒤로 가면 거꾸로, 온 화면이 작아지며 그 그림 속으로 들어간다
+const POP=190,MOVE=620;let go=null;const snap=document.createElement('canvas');
 function chosen(t){
-  sfx('choose');burst(t.x,t.y,16);
-  if(t.id==='back')show(mode==='play'?'pick':mode==='pick'?'theme':'home');
-  else if(t.id==='grid')show('pick');
-  else if(t.id==='next'){const i=theme.puzzles.indexOf(puzzle.def);play(theme.puzzles[(i+1)%theme.puzzles.length]);}
-  else if(mode==='home')show('theme');
-  else if(mode==='theme'){theme=t.id;need(imagesOf(theme));show('pick');}
-  else play(t.id);
+  if(go)return;sfx('choose');burst(t.x,t.y,16);ripples.push({x:t.x,y:t.y,r:(t.id==='back'?64:Math.min(t.w,t.h)/2),t:0});
+  const back=t.id==='back'||t.id==='grid',from=mode==='play'?puzzle.def:mode==='pick'?theme:GAMES[0];
+  const act=t.id==='back'?()=>show(mode==='play'?'pick':mode==='pick'?'theme':'home')
+    :t.id==='grid'?()=>show('pick')
+    :t.id==='next'?()=>{const i=theme.puzzles.indexOf(puzzle.def);play(theme.puzzles[(i+1)%theme.puzzles.length]);}
+    :mode==='home'?()=>show('theme')
+    :mode==='theme'?()=>{theme=t.id;need(imagesOf(theme));show('pick');}
+    :()=>play(t.id);
+  go={t,back,from,act,x:t.x,y:t.y,at:performance.now(),moved:0};
+}
+function swap(now){                                        // 지금 화면을 찍어 두고 다음 화면으로 바꾼다
+  snap.width=cv.width;snap.height=cv.height;snap.getContext('2d').drawImage(cv,0,0);
+  go.act();go.moved=now;plain=go.back;KG.sfx.whoosh();
+  if(go.back){const c=chooser.targets.find(q=>q.id===go.from);if(c){go.x=c.x;go.y=c.y;}}
+}
+const smooth=u=>u*u*(3-2*u);
+function moving(now){                                      // 찍어 둔 화면을 새 화면 위에 겹쳐 움직인다
+  const u=Math.min(1,(now-go.moved)/MOVE),cx=v.ox+go.x*v.sc,cy=v.oy+go.y*v.sc,far=Math.hypot(Math.max(cx,v.w-cx),Math.max(cy,v.h-cy))*1.04;
+  g.save();g.setTransform(v.dpr,0,0,v.dpr,0,0);
+  if(still)g.globalAlpha=1-u;                              // 움직임 줄이기를 켠 기기에서는 스르르 바뀌기만 한다
+  else{
+    const r=go.back?far*(1-smooth(u)):far*smooth(Math.max(0,(u-.12)/.88)),z=go.back?Math.min(1,Math.max(.3,r/Math.min(cx,cy,v.w-cx,v.h-cy))):1+1.1*u*u;   // 돌아갈 때는 동그라미가 화면보다 작아진 뒤부터 같이 줄인다
+    g.save();g.beginPath();if(!go.back)g.rect(0,0,v.w,v.h);g.arc(cx,cy,Math.max(.01,r),0,7);g.clip('evenodd');
+    g.translate(cx,cy);g.scale(z,z);g.translate(-cx,-cy);g.drawImage(snap,0,0,v.w,v.h);g.restore();
+    if(r>1){g.lineWidth=12*v.sc;g.strokeStyle='rgba(255,255,255,.95)';g.beginPath();g.arc(cx,cy,r,0,7);g.stroke();}
+  }
+  if(still)g.drawImage(snap,0,0,v.w,v.h);
+  g.restore();if(u>=1)go=null;
+}
+// 누르는 느낌: 손이 오면 살짝 커지고, 주먹을 쥐거나 손가락으로 누르면 쏙 눌려 떨리다가, 골라지면 톡 튄다. 새 화면에서는 차례로 뿅 나온다
+const ripples=[];
+function feel(o,t,dt,i=0){
+  const down=ptr.down?tapOn===o:chooser.cur===o&&chooser.p>0,over=ptr.down?down:chooser.cur===o,e=(a,b,k)=>a+(b-a)*(1-Math.exp(-dt*k));
+  if(down&&!o.was)sfx('grab',{rate:.8,vol:.6});o.was=down;
+  o.over=e(o.over||0,over?1:0,14);o.down=e(o.down||0,down?1:0,24);
+  let s=1+o.over*.08-o.down*.16,y=o.down*12,rot=still?0:Math.sin(t*46)*.022*o.down*(chooser.p>0?chooser.p:.3);
+  if(go&&go.t===o){const u=Math.min(1,(performance.now()-go.at)/POP);s=.92+(still?.08:.3)*Math.sin(u*Math.PI*.62);y=0;rot=0;}
+  if(!plain&&!still){const u=Math.min(1,Math.max(0,(t-born-.22-i*.09)/.42)),c=1.9;s*=u<=0?0:1+(c+1)*(u-1)**3+c*(u-1)**2;}
+  return {s:Math.max(.001,s),y,rot,flat:1-o.down*.75};
+}
+function drawRipples(dt){
+  for(const q of [...ripples]){q.t+=dt/.5;if(q.t>=1){ripples.splice(ripples.indexOf(q),1);continue;}
+    g.save();g.globalAlpha=(1-q.t)*.9;g.lineWidth=26*(1-q.t)+3;g.strokeStyle='#fff';g.beginPath();g.arc(q.x,q.y,q.r*(.8+q.t*.75),0,7);g.stroke();g.restore();}
 }
 
 // ---------- 위쪽 버튼과 안내 글 ----------
@@ -110,15 +149,17 @@ cv.addEventListener('pointermove',e=>{if(ptr.down)Object.assign(ptr,toGame(e));}
 for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,()=>{if(!ptr.down)return;ptr.down=false;ptr.until=performance.now()+120;if(n==='pointerup')tapped(false);});
 let tapOn=null;
 function tapped(down){                                     // 손가락은 쥐고 기다릴 필요 없이 눌렀다 떼면 바로 고른다
+  if(go){tapOn=null;return;}
   const t=chooser.targets.find(t=>Math.abs(ptr.x-t.x)<t.w/2+8&&Math.abs(ptr.y-t.y)<t.h/2+8);
   if(down)tapOn=t;else if(t&&t===tapOn&&!(puzzle&&puzzle.held))chosen(t);
 }
 
 // ---------- 그리기 ----------
 const ring=(x,y,r,p,w)=>{g.lineCap='round';g.lineWidth=w;g.strokeStyle='rgba(255,255,255,.55)';g.beginPath();g.arc(x,y,r,0,7);g.stroke();if(p>0){g.strokeStyle='#ff7a2e';g.beginPath();g.arc(x,y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,p));g.stroke();}};
+let clock=0,step=.016;
 function disc(t,r,icon){                                   // 동그란 큰 버튼 (집·다음·그림 고르기)
-  const on=chooser.cur===t,s=on?1.1:1;g.save();g.translate(t.x,t.y);g.scale(s,s);
-  g.save();shadow('rgba(6,40,80,.35)',20,8);g.fillStyle='#fff';g.beginPath();g.arc(0,0,r,0,7);g.fill();g.restore();
+  const on=chooser.cur===t,f=feel(t,clock,step);g.save();g.translate(t.x,t.y+f.y*.6);g.rotate(f.rot);g.scale(f.s,f.s);
+  g.save();shadow('rgba(6,40,80,.35)',20*f.flat,8*f.flat);g.fillStyle='#fff';g.beginPath();g.arc(0,0,r,0,7);g.fill();g.restore();
   g.fillStyle=g.strokeStyle='#ff8a2e';g.lineJoin=g.lineCap='round';const k=r/70;g.scale(k,k);
   if(icon==='back'){g.lineWidth=15;g.beginPath();g.moveTo(10,-28);g.lineTo(-20,0);g.lineTo(10,28);g.moveTo(-18,0);g.lineTo(30,0);g.stroke();}
   if(icon==='next'){g.lineWidth=14;g.beginPath();g.moveTo(-16,-28);g.lineTo(30,0);g.lineTo(-16,28);g.closePath();g.stroke();g.fill();}
@@ -202,9 +243,10 @@ function drawPlay(t,now,dt){
   }else if(!win&&chooser.targets[0])disc(chooser.targets[0],64,'back');
 }
 function drawHome(t){                                      // 놀이방 받침대 위의 장난감이 게임이다
-  chooser.targets.forEach((o,i)=>{toyAt(o);const on=chooser.cur===o,s=on?1.1+Math.sin(t*7)*.012:1,b=Math.abs(Math.sin(t*1.8+i));
+  chooser.targets.forEach((o,i)=>{toyAt(o);const on=chooser.cur===o,f=feel(o,t,step),b=Math.abs(Math.sin(t*1.8+i))*(1-(o.down||0)),k=plain||still?1:Math.min(1,Math.max(0,(t-born-.15-i*.12)/.7)),n=7.5625,
+      fall=k<1/2.75?n*k*k:k<2/2.75?n*(k-1.5/2.75)**2+.75:k<2.5/2.75?n*(k-2.25/2.75)**2+.9375:n*(k-2.625/2.75)**2+.984375,s=go&&go.t===o||plain||still?f.s:1+(o.over||0)*.08-(o.down||0)*.16;   // 처음에는 위에서 통 떨어진다
     g.fillStyle=`rgba(120,70,20,${.24-b*.08})`;g.beginPath();g.ellipse(o.x,o.y+o.h/2+4,150-b*20,20,0,0,7);g.fill();
-    g.save();shadow('rgba(80,50,20,.3)',18,10);sprite(o.id.toy,o.x,o.y-b*22,o.h*.98*s,Math.sin(t*1.8+i)*.05);g.restore();
+    g.save();shadow('rgba(80,50,20,.3)',18,10);sprite(o.id.toy,o.x,o.y-b*22-(1-fall)*620+o.h*.49*(1-s)*(s<1?1:0),o.h*.98*s,Math.sin(t*1.8+i)*.05+f.rot);g.restore();
     if(on&&chooser.p>0)ring(o.x,o.y,o.h*.56,chooser.p,24);});
 }
 function pickDemo(t){                                      // 고르는 시범: 편 손이 그림 위로 와서 주먹을 쥔다
@@ -214,12 +256,12 @@ function pickDemo(t){                                      // 고르는 시범: 
 function drawCards(t){
   chooser.targets.forEach((o,i)=>{
     if(o.id==='back'){disc(o,64,'back');return;}
-    const on=chooser.cur===o,isTheme=mode==='theme',s=(on?1.07+Math.sin(t*6)*.008:1),c=isTheme?null:card(o.id,done.has(o.id.key));
-    g.save();g.translate(o.x,o.y);g.scale(s,s);g.save();shadow('rgba(6,40,80,.35)',22,12);
+    const on=chooser.cur===o,isTheme=mode==='theme',f=feel(o,t,step,i),s=f.s,c=isTheme?null:card(o.id,done.has(o.id.key));
+    g.save();g.translate(o.x,o.y+f.y);g.rotate(f.rot);g.scale(s,s);g.save();shadow('rgba(6,40,80,.35)',22*f.flat,14*f.flat);
     if(c)g.drawImage(c,-o.w/2,-o.h/2,o.w,o.h);else{g.fillStyle='#fff';g.beginPath();g.roundRect(-o.w/2,-o.h/2,o.w,o.h,44);g.fill();}g.restore();
     if(isTheme){const T=o.id,b=pic(T.bg);g.save();g.beginPath();g.roundRect(-o.w/2+14,-o.h/2+14,o.w-28,o.h-28,32);g.clip();g.fillStyle=T.color;g.fill();
       if(b){const k=Math.max((o.w-28)/b.naturalWidth,(o.h-28)/b.naturalHeight);g.drawImage(b,-b.naturalWidth*k/2,o.h/2-14-b.naturalHeight*k,b.naturalWidth*k,b.naturalHeight*k);}
-      const f=faces(T);if(f.length===1)sprite(f[0],0,12+Math.sin(t*2+i)*7,o.h*.82,Math.sin(t*1.6)*.03);else{sprite(f[0],-105,25,215);sprite(f[1],110,10+Math.sin(t*2+i)*6,215);}g.restore();
+      const a=faces(T);if(a.length===1)sprite(a[0],0,12+Math.sin(t*2+i)*7,o.h*.82,Math.sin(t*1.6)*.03);else{sprite(a[0],-105,25,215);sprite(a[1],110,10+Math.sin(t*2+i)*6,215);}g.restore();
       const n=T.puzzles.filter(p=>done.has(p.key)).length;for(let j=0;j<n;j++)star5(-o.w/2+48+j*42,-o.h/2+46,17);}
     else if(done.has(o.id.key))star5(o.w/2-46,-o.h/2+46,o.w>500?44:30);
     g.restore();if(on&&chooser.p>0)ring(o.x,o.y,o.h*.43,chooser.p,24);
@@ -232,7 +274,7 @@ function glove(dt){
 }
 let prev=performance.now(),tick=0;
 function draw(now){
-  requestAnimationFrame(draw);const dt=Math.min(.05,(now-prev)/1000),t=now/1000;prev=now;
+  requestAnimationFrame(draw);const dt=Math.min(.05,(now-prev)/1000),t=now/1000;prev=now;clock=t;step=dt;
   // 손: 손가락이 닿아 있으면 손가락, 아니면 카메라
   const finger=ptr.down||now<ptr.until;
   if(finger)Object.assign(hand,{x:ptr.x,y:ptr.y,closed:ptr.down,active:true});
@@ -242,17 +284,18 @@ function draw(now){
   missing=camOn&&loaded&&!hand.active?missing+dt:0;
 
   const resting=buttons&&rest>0,busy=puzzle&&(puzzle.held||(!puzzle.finished&&puzzle.near&&hand.closed));
-  if(puzzle)puzzle.tick(hand,now,dt);
-  if(!finger&&!resting&&!(puzzle&&puzzle.finished&&!buttons)){const c=busy?(chooser.p=0,null):chooser.tick(hand,dt);if(c)chosen(c);
+  if(puzzle&&!go)puzzle.tick(hand,now,dt);
+  if(!go&&!finger&&!resting&&!(puzzle&&puzzle.finished&&!buttons)){const c=busy?(chooser.p=0,null):chooser.tick(hand,dt);if(c)chosen(c);
     if(chooser.p>0){tick+=dt;if(tick>.14){tick=0;sfx('tick',{rate:2**(Math.floor(chooser.p*7)*2/12),vol:.7});}}}
 
   const room=mode==='home'||mode==='theme'&&!OLDSET;     // 게임과 테마는 놀이방에서 고르고, 테마를 고르면 그 나라로 들어간다
   backdrop(room?ROOM:theme.bg,room?'#86d3f2':theme.color);if(!room)air(theme.air,t,dt);
   if(mode==='play')drawPlay(t,now,dt);else{if(mode==='home')drawHome(t);else drawCards(t);
-    since=chooser.p>0||hand.closed?0:since+dt;if(since>2.5&&(!camOn||hand.active))pickDemo(t);}
+    since=chooser.p>0||hand.closed?0:since+dt;if(since>2.5&&!go&&(!camOn||hand.active))pickDemo(t);}
+  drawRipples(dt);if(go){if(go.moved)moving(now);else if(now-go.at>=POP)swap(now);}
   if(camOn){mirror(t);glove(dt);if(!loaded)loading(t);else if(!resting&&!(puzzle&&puzzle.held)&&missing>(lock?1.5:.4)&&!(puzzle&&puzzle.finished&&!buttons))figure(t,true);}
   drawBits(dt);
 }
-show(OLDSET?'theme':'home');requestAnimationFrame(draw);
+show(OLDSET?'theme':'home');plain=false;requestAnimationFrame(draw);
 if(Q.has('finger')){camB.hidden=false;}else startCamera();
 if(Q.has('test'))window.__p={get puzzle(){return puzzle;},get mode(){return mode;},hand,track,chooser,done,THEMES,play,last:()=>last,rate:()=>rate,loaded:()=>loaded};
