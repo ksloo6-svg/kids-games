@@ -4,7 +4,7 @@ import {THEMES,SOLO,BOARD,imagesOf} from './themes.js';
 import {sfx,music,tryOn} from './sound.js';
 import {HandTracker} from './hand.js';
 import * as cam from './camera.js';
-import {g,v,cv,still,toGame,need,pic,sprite,shadow,backdrop,drawHole,drawJig,drawCut,drawShade,board,card,star4,star5,burst,drawBits,air} from './view.js';
+import {g,v,cv,still,toGame,need,pic,sprite,shadow,backdrop,drawHole,drawJig,drawCut,drawShade,board,card,star4,star5,burst,drawBits,air} from './view.js?v=2';
 const $=id=>document.getElementById(id),KG=window.KG,Q=new URLSearchParams(location.search);
 
 // ---------- 저장: 끝낸 퍼즐 ----------
@@ -59,6 +59,9 @@ const snd=KG.soundButton(),camB=document.createElement('button');
 camB.textContent='📷';camB.setAttribute('aria-label','카메라로 하기');camB.hidden=true;camB.onclick=()=>startCamera();$('right').append(camB,snd);
 function say(t,ms){const s=$('say');clearTimeout(say.t);s.textContent='';s.hidden=!t;if(!t)return;s.append(t);if(ms)say.t=setTimeout(()=>s.hidden=true,ms);}
 const touched=()=>navigator.userActivation?navigator.userActivation.hasBeenActive:touched.v;
+// 폰·태블릿 크롬: 처음 누를 때 주소창 없이 꽉 차게. 아이폰 사파리는 이 기능이 없어서 홈 화면 아이콘으로 열어야 한다
+addEventListener('pointerup',()=>{const d=document.documentElement;if(document.fullscreenElement||!d.requestFullscreen||!matchMedia('(pointer:coarse)').matches||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches)return;
+  d.requestFullscreen({navigationUI:'hide'}).then(()=>screen.orientation.lock('landscape')).catch(()=>{});},{once:true});
 addEventListener('pointerdown',()=>{touched.v=true;snd.classList.remove('wait');},{capture:true});
 
 // ---------- 카메라 ----------
