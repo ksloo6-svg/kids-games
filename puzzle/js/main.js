@@ -1,6 +1,7 @@
 /* 화면 흐름: 테마 고르기(theme) → 퍼즐 고르기(pick) → 놀이(play). 모두 카메라 손이나 손가락으로 고른다. */
 import {Puzzle,Chooser,W,H} from './puzzle.js';
 import {THEMES,BOARD,imagesOf} from './themes.js';
+import {sfx,music,tryOn} from './sound.js';
 import {HandTracker} from './hand.js';
 import * as cam from './camera.js';
 import {g,v,cv,still,toGame,need,pic,sprite,shadow,backdrop,drawHole,drawJig,board,card,star4,star5,burst,drawBits,air} from './view.js';
@@ -16,7 +17,7 @@ const chooser=new Chooser();
 const hand={x:W/2,y:H/2,closed:false,active:false},shown={x:W/2,y:H/2,a:0,sq:0};
 const ptr={down:false,x:0,y:0,until:0};             // 손가락·마우스
 const track=new HandTracker();let last=null,rate=0,rateAt=0,count=0,lock=0,camOn=false,starting=false,loadP=0,loaded=false,missing=0,wake=null,lockAt=-9;
-need(['hand_open','hand_fist']);need(imagesOf(theme));
+need(['hand_open','hand_fist']);need(THEMES.flatMap(t=>[t.bg,t.puzzles[0].pieces[0].id,t.puzzles[0].pieces[1].id]));  // 첫 화면 그림. 나머지는 테마를 고를 때 받는다
 
 // ---------- 화면 바꾸기 ----------
 const HOME={id:'back',x:98,y:98,w:140,h:140,hold:1.5,strict:true};
@@ -28,21 +29,22 @@ function show(m){
   if(m==='theme')chooser.set(THEMES.map((t,i)=>({id:t,...themeAt(i),hold:.6})));
   if(m==='pick')chooser.set([...theme.puzzles.map((p,i)=>({id:p,...cardAt(i),hold:.6})),...(THEMES.length>1?[HOME]:[])]);
   if(m==='play')chooser.set([HOME]);
+  music(m==='play'?'play':'pick');
   document.querySelector('meta[name=theme-color]').content=theme.color;
 }
 function play(def){
   grabs=0;winAt=0;
   puzzle=new Puzzle(def,(e,p)=>{
-    if(e==='grab'){grabs++;KG.sfx.pop(3);burst(p.x,p.y,8,'#fff');}
-    if(e==='drop')KG.sfx.step(1);
-    if(e==='bring')KG.sfx.plus();
-    if(e==='snap'){KG.sfx.merge();burst(p.slot.x,p.slot.y,26);if(navigator.vibrate)try{navigator.vibrate(30);}catch(_){}}
-    if(e==='win'){winAt=performance.now();wins++;done.add(def.key);save();setTimeout(()=>KG.sfx.win(),350);for(let i=0;i<5;i++)setTimeout(()=>burst(200+Math.random()*1200,150+Math.random()*350,22),400+i*320);}
+    if(e==='grab'){grabs++;sfx('grab',{rate:.94+Math.random()*.14});burst(p.x,p.y,8,'#fff');}
+    if(e==='drop')sfx('drop');
+    if(e==='bring')sfx('bring',{vol:.8});
+    if(e==='snap'){sfx('snap',{rate:2**([0,2,4,5,7,9][Math.min(5,puzzle.pieces.filter(q=>q.done).length-1)]/12)});burst(p.slot.x,p.slot.y,26);if(navigator.vibrate)try{navigator.vibrate(30);}catch(_){}}
+    if(e==='win'){winAt=performance.now();wins++;done.add(def.key);save();music('play',.1);setTimeout(()=>sfx('win'),350);for(let i=0;i<5;i++)setTimeout(()=>burst(200+Math.random()*1200,150+Math.random()*350,22),400+i*320);}
   });
   show('play');
 }
 function chosen(t){
-  KG.sfx.start();burst(t.x,t.y,16);
+  sfx('choose');burst(t.x,t.y,16);
   if(t.id==='back')show(mode==='play'?'pick':'theme');
   else if(t.id==='grid')show('pick');
   else if(t.id==='next'){const i=theme.puzzles.indexOf(puzzle.def);play(theme.puzzles[(i+1)%theme.puzzles.length]);}
@@ -51,7 +53,6 @@ function chosen(t){
 }
 
 // ---------- 위쪽 버튼과 안내 글 ----------
-KG.initSound('puzzle-sound');
 const home=KG.home($('left')),snd=KG.soundButton(),camB=document.createElement('button');
 camB.textContent='📷';camB.setAttribute('aria-label','카메라로 하기');camB.hidden=true;camB.onclick=()=>startCamera();$('right').append(camB,snd);
 function say(t,ms){const s=$('say');clearTimeout(say.t);s.textContent='';s.hidden=!t;if(!t)return;s.append(t);if(ms)say.t=setTimeout(()=>s.hidden=true,ms);}
@@ -69,7 +70,7 @@ async function startCamera(){
     track.reset();last=null;lock=0;load().catch(()=>{});
     await cam.start(result,()=>!!(puzzle&&puzzle.held));
     camOn=true;missing=0;say(null);awake();
-    if(KG.soundOn()){KG.setSound(true);if(!touched()){snd.classList.add('wait');say('화면을 한 번 누르면 소리가 나요 🔊',7000);}}
+    if(KG.soundOn()){KG.setSound(true);tryOn();if(!touched()){snd.classList.add('wait');say('화면을 한 번 누르면 소리가 나요 🔊',7000);}}
     await load();
   }catch(e){stopCamera();noCamera(e);}
   starting=false;
@@ -84,7 +85,7 @@ function result(r){
   const now=performance.now();last=r;count++;if(now-rateAt>1000){rate=Math.round(count*1000/(now-rateAt));rateAt=now;count=0;
     if(Q.has('info'))$('info').textContent=`손 보기 1초에 ${rate}번 · ${r.lock?(track.person?(r.hand?(track.closed?'주먹':'편 손'):'손 찾는 중'):'그 사람 찾는 중'):'손 든 사람 찾는 중'}`;}
   track.update(r,now);
-  if(r.lock!==lock){lock=r.lock;if(lock){lockAt=now/1000;KG.sfx.start();}}
+  if(r.lock!==lock){lock=r.lock;if(lock){lockAt=now/1000;sfx('hello');}}
 }
 $('info').hidden=!Q.has('info');
 // 다른 앱으로 나가면 카메라를 끄고, 돌아오면 다시 켠다
@@ -205,7 +206,7 @@ function draw(now){
   const resting=buttons&&rest>0,busy=puzzle&&(puzzle.held||(!puzzle.finished&&puzzle.near&&hand.closed));
   if(puzzle)puzzle.tick(hand,now,dt);
   if(!finger&&!resting&&!(puzzle&&puzzle.finished&&!buttons)){const c=busy?(chooser.p=0,null):chooser.tick(hand,dt);if(c)chosen(c);
-    if(chooser.p>0){tick+=dt;if(tick>.14){tick=0;KG.sfx.step(Math.floor(chooser.p*7));}}}
+    if(chooser.p>0){tick+=dt;if(tick>.14){tick=0;sfx('tick',{rate:2**(Math.floor(chooser.p*7)*2/12),vol:.7});}}}
 
   backdrop(theme.bg,theme.color);air(theme.air,t,dt);
   if(mode==='play')drawPlay(t,now,dt);else drawCards(t);
