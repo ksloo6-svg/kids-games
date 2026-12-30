@@ -10,9 +10,10 @@ addEventListener('resize',size);size();
 export const toGame=e=>({x:(e.clientX-v.ox)/v.sc,y:(e.clientY-v.oy)/v.sc});
 
 const img={};
-export function need(names){return Promise.all(names.map(n=>{if(!img[n]){img[n]=new Image();img[n].src=`img/${n}.webp`;}return img[n].decode().catch(()=>{});}));}
-// 크기(naturalWidth)는 그림이 다 오기 전에도 나온다. 그때 조각을 만들면 까맣게 굳으므로 complete까지 본다
-export const pic=n=>img[n]&&img[n].complete&&img[n].naturalWidth?img[n]:null;
+// 그림이 다 오고 풀리기까지 끝나야 ok. 그 전에도 크기(naturalWidth)가 나오고 사파리는 complete까지 참이라, 그걸 믿고 조각을 만들면 까맣거나 빈 채로 굳는다
+export function need(names){return Promise.all(names.map(n=>{if(!img[n]){const i=img[n]=new Image();
+  i.done=new Promise(end=>{i.onload=()=>i.decode().catch(()=>{}).then(()=>{i.ok=true;end();});i.onerror=end;});i.src=`img/${n}.webp`;}return img[n].done;}));}
+export const pic=n=>img[n]&&img[n].ok?img[n]:null;
 // size는 긴 쪽 길이
 export function sprite(n,x,y,size,rot=0,sx=1,sy=1){const i=pic(n);if(!i)return;const k=size/Math.max(i.naturalWidth,i.naturalHeight),w=i.naturalWidth*k,h=i.naturalHeight*k;
   g.save();g.translate(x,y);g.rotate(rot);g.scale(sx,sy);g.drawImage(i,-w/2,-h/2,w,h);g.restore();}
