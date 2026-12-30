@@ -1,6 +1,6 @@
 {
-  "name": "마법 손 퍼즐",
-  "short_name": "마법 손 퍼즐",
+  "name": "마법 손 놀이터",
+  "short_name": "마법 손 놀이터",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

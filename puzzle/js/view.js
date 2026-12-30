@@ -1,6 +1,6 @@
 /* 그리기 도구: 화면 맞추기, 그림 읽기, 반짝이, 직소 조각 자르기 */
 import {W,H} from './puzzle.js';
-import {BOARD} from './themes.js';
+import {BOARD} from './themes.js?v=3';
 export const cv=document.getElementById('cv'),g=cv.getContext('2d');
 export const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const v={w:1,h:1,sc:1,ox:0,oy:0,dpr:1};
@@ -88,14 +88,18 @@ export function drawShade(d,color){
 const cards={};
 export function card(d,done){
   const key=d.key+done;if(cards[key])return cards[key];
-  if(![d.theme.bg,...(d.kind==='jig'?[d.pic]:d.pieces.map(p=>p.id))].every(pic))return null;
-  const z=1.6,w=400,h=265,c=document.createElement('canvas');c.width=w*z;c.height=h*z;const q=c.getContext('2d');q.scale(z,z);
+  if(![d.theme.bg,...(d.pic?[d.pic]:d.pieces.map(p=>p.id))].every(pic))return null;
+  const z=d.kind==='cut'?2.6:1.6,w=400,h=265,c=document.createElement('canvas');c.width=w*z;c.height=h*z;const q=c.getContext('2d');q.scale(z,z);
   q.fillStyle='#fff';q.beginPath();q.roundRect(0,0,w,h,40);q.fill();q.beginPath();q.roundRect(14,14,w-28,h-28,28);q.clip();
   if(d.kind==='jig'){
     const k=(w-28)/BOARD.w;q.translate(14,(h-BOARD.h*k)/2);q.scale(k,k);q.translate(-BOARD.x,-BOARD.y);q.globalAlpha=done?1:.55;q.drawImage(pic(d.pic),BOARD.x,BOARD.y,BOARD.w,BOARD.h);q.globalAlpha=1;
     for(const p of d.pieces){q.save();q.translate(p.x,p.y);outline(q,d,p.c,p.r);q.lineWidth=done?7:12;q.strokeStyle=done?'rgba(255,255,255,.6)':'#fff';q.stroke();q.restore();}
   }else{
     const b=pic(d.theme.bg),bk=Math.max((w-28)/b.naturalWidth,(h-28)/b.naturalHeight);q.drawImage(b,(w-b.naturalWidth*bk)/2,h-14-b.naturalHeight*bk,b.naturalWidth*bk,b.naturalHeight*bk);
+    if(d.kind==='cut'){                     // 큰 동물: 맞추기 전에는 회색 그림자, 맞춘 뒤에는 제 색
+      const i=pic(d.pic),k=218/Math.max(i.naturalHeight,i.naturalWidth*.7),iw=i.naturalWidth*k,ih=i.naturalHeight*k,s=done?i:layer(iw,ih,z,q=>{q.drawImage(i,0,0,iw,ih);tint(q,d.theme.shade,iw,ih);});
+      if(!done){q.shadowColor='#fffbd0';q.shadowBlur=26*z;q.drawImage(s,(w-iw)/2,(h-ih)/2,iw,ih);}q.drawImage(s,(w-iw)/2,(h-ih)/2,iw,ih);q.shadowColor='transparent';return cards[key]=c;
+    }
     const n=d.pieces.length,s=n>3?104:142,at=n>3?[[78,82],[200,82],[322,82],[139,182],[261,182]]:[[200,82],[112,178],[288,178]];
     d.pieces.forEach((p,i)=>{const o=done?{c:pic(p.id),long:0}:hole(p.id,d.theme.shade),cw=o.c.naturalWidth||o.c.width,ch=o.c.naturalHeight||o.c.height,k=s/Math.max(cw,ch);q.globalAlpha=done?1:.8;q.drawImage(o.c,at[i][0]-cw*k/2,at[i][1]-ch*k/2,cw*k,ch*k);});
   }

@@ -15,9 +15,8 @@
 - 씽씽 레이싱: https://ksloo6-svg.github.io/kids-games/racing/
 
 ## 모션 게임 (목록이 따로 있음)
-카메라로 손을 알아보는 게임은 이든 게임 모음에 넣지 않고 `motion/index.html`에 카드를 더한다. 게임 안의 🎮 버튼도 이 목록으로 돌아온다.
-- 모션 게임 목록(마법 손 놀이터): https://ksloo6-svg.github.io/kids-games/motion/
-- 마법 손 퍼즐: https://ksloo6-svg.github.io/kids-games/puzzle/
+카메라로 손을 알아보는 게임은 이든 게임 모음에 넣지 않는다. `puzzle/`의 첫 화면(놀이방)에서 손으로 고르며, 새 게임은 `puzzle/js/themes.js`의 `GAMES`에 더한다.
+- 마법 손 놀이터: https://ksloo6-svg.github.io/kids-games/puzzle/ (예전 주소 `motion/`도 이리로 간다)
 
 ## 품질 기준
 새 게임을 만들거나 기존 게임을 개선할 때는 [GUIDE.md](GUIDE.md)를 먼저 읽기. 3D 화질은 `common/look3d.js`, 소리 파일과 음악은 `common/sound.js`를 쓴다.

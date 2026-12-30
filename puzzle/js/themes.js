@@ -9,12 +9,13 @@ const jig=(pic,cols,rows)=>{const w=BOARD.w/cols,h=BOARD.h/rows,pieces=[];
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)pieces.push({id:`${c},${r}`,c,r,x:BOARD.x+(c+.5)*w,y:BOARD.y+(r+.5)*h,size:Math.max(w,h)});
   return {kind:'jig',mirror:'right',pic,cols,rows,pieces,homes:[{x:300,y:300},{x:300,y:640}]};};
 // 큰 동물 한 마리: 곧은 선으로 자른 조각을 가운데 회색 그림자에 맞춘다 (닌텐도 '퍼즐 & 색깔'의 구성, 2026-12-30 강산님 요청)
+// homes의 첫 자리는 뒤로 가기 버튼에서 240(잡히는 거리)보다 멀어야 버튼을 주먹으로 누를 수 있다
 // box: 그림이 놓이는 자리. pieces의 poly(자르는 선)와 at(조각 가운데와 크기)는 그림 안 0~1 비율이고, 프로젝트 파일 puzzle/art/cut.py가 계산한다
 const cut=(pic,box,friends,sound,pieces)=>({kind:'cut',mirror:'left',pic,box,friends,sound,all:true,
-  homes:[{x:205,y:160},{x:1395,y:180},{x:205,y:395},{x:1395,y:440},{x:205,y:625},{x:1395,y:705}],
+  homes:[{x:360,y:165},{x:1395,y:180},{x:205,y:395},{x:1395,y:440},{x:205,y:625},{x:1395,y:705}],
   pieces:pieces.map(([id,poly,[cx,cy,w,h]])=>({id,poly,x:box.x+cx*box.w,y:box.y+cy*box.h,w:w*box.w,h:h*box.h,cx,cy,size:Math.max(w*box.w,h*box.h)}))});
 const ONE=[
-  {id:'one',bg:'dinobig',color:'#7fd0ff',shade:'#6c7772',air:'leaf',puzzles:[
+  {id:'bigdino',bg:'dinobig',color:'#7fd0ff',shade:'#6c7772',air:'leaf',puzzles:[
     cut('rex',{x:421,y:134,w:757,h:700},[{id:'ptera',x:0,y:120,size:150,fly:46},{id:'babydino',x:1130,y:800,size:140},{id:'egg',x:470,y:838,size:92}],'roar',[
       ['head',[[-0.1000,-0.1000],[1.1000,-0.1000],[1.1000,0.5050],[-0.1000,0.2830]],[0.6496,0.2185,0.7009,0.4369]],
       ['back',[[-0.1000,0.2830],[0.5000,0.3940],[0.5550,0.6473],[-0.1000,0.5420]],[0.3931,0.5041,0.3240,0.2886]],
@@ -44,7 +45,8 @@ const OLD=[
     five('reindeer','penguin','owl','seal','rabbit'),five('polar','owl','snowman','fox','reindeer'),
     jig('snow_a',2,2),jig('snow_b',3,2)]},
 ];
-export const THEMES=new URLSearchParams(location.search).has('old')?OLD:ONE;
-export const SOLO=THEMES.length===1&&THEMES[0].puzzles.length===1;   // 퍼즐이 하나뿐이면 고르는 화면 없이 바로 시작
+export const OLDSET=new URLSearchParams(location.search).has('old'),THEMES=OLDSET?OLD:ONE;
+// 첫 화면에서 고르는 게임. 다 만든 게임만 넣는다. 게임이 늘면 방 그림도 받침대가 많은 것으로 바꾼다(프로젝트 파일 puzzle/home-spec/room.webp는 4개)
+export const ROOM='room1',GAMES=[{id:'puzzle',toy:'toy_puzzle'}];
 for(const t of THEMES)t.puzzles.forEach((p,i)=>{p.key=t.id+(i+1);p.theme=t;});
 export const imagesOf=t=>[...new Set([t.bg,...t.puzzles.flatMap(p=>p.kind==='jig'?[p.pic]:p.kind==='cut'?[p.pic,...p.friends.map(f=>f.id)]:p.pieces.map(q=>q.id))])];
