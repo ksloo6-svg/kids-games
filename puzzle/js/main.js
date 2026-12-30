@@ -1,7 +1,8 @@
 /* 화면 흐름: 게임 고르기(home) → 테마 고르기(theme) → 퍼즐 고르기(pick) → 놀이(play). 모두 카메라 손이나 손가락으로 고른다. */
 import {Puzzle,Chooser,W,H} from './puzzle.js?v=4';
+import {Balloons} from './balloon.js?v=5';
 import {THEMES,OLDSET,ROOM,GAMES,BOARD,imagesOf} from './themes.js?v=4';
-import {sfx,music,tryOn} from './sound.js?v=4';
+import {sfx,music,tryOn} from './sound.js?v=5';
 import {HandTracker} from './hand.js';
 import * as cam from './camera.js';
 import {g,v,cv,still,toGame,need,pic,sprite,shadow,backdrop,drawHole,drawJig,drawCut,drawShade,board,card,star4,star5,burst,drawBits,air} from './view.js?v=4';
@@ -17,8 +18,9 @@ const chooser=new Chooser();
 const hand={x:W/2,y:H/2,closed:false,active:false},shown={x:W/2,y:H/2,a:0,sq:0};
 const ptr={down:false,x:0,y:0,until:0};             // 손가락·마우스
 const track=new HandTracker();let last=null,rate=0,rateAt=0,count=0,lock=0,camOn=false,starting=false,loadP=0,loaded=false,missing=0,wake=null,lockAt=-9;
+const BAL=[0,1,2,3,4,5].map(i=>'bal'+i),BALC=['#ff4d5e','#ff9a2e','#ffd42e','#4fcf5a','#3fa9ff','#a86bff'];let fun=null;   // 색풍선 터뜨리기
 const faces=t=>t.puzzles[0].kind==='cut'?[t.puzzles[0].pic]:t.puzzles[0].pieces.slice(0,2).map(p=>p.id);   // 테마 카드에 나오는 그림
-need(['hand_open','hand_fist',ROOM,...GAMES.map(o=>o.toy)]).then(()=>need(THEMES.flatMap(t=>[t.bg,...faces(t)])));  // 첫 화면 그림부터. 나머지는 테마를 고를 때 받는다
+need(['hand_open','hand_fist',ROOM,...GAMES.map(o=>o.toy)]).then(()=>need(THEMES.flatMap(t=>[t.bg,...faces(t)]))).then(()=>need(BAL));  // 첫 화면 그림부터. 나머지는 테마를 고를 때 받는다
 
 // ---------- 화면 바꾸기 ----------
 const HOME={id:'back',x:98,y:98,w:140,h:140,hold:1.5,strict:true};
@@ -32,7 +34,7 @@ let born=-9,plain=true;                             // 화면이 열린 때, 뒤
 let since=0;                                        // 이 화면에서 고르지 않고 있은 시간(초). 오래되면 시범을 보여 준다
 function show(m){
   mode=m;buttons=false;rest=0;since=0;born=performance.now()/1000;
-  if(m!=='play')puzzle=null;
+  fun=null;if(m!=='play')puzzle=null;
   if(m==='home')chooser.set(GAMES.map(o=>toyAt({id:o,w:GAMES.length>1?440:860,h:440,hold:.6})));
   if(m==='theme')chooser.set([...THEMES.map((t,i)=>({id:t,...themeAt(i,THEMES.length),hold:.6})),...(OLDSET?[]:[HOME])]);
   if(m==='pick')chooser.set([...theme.puzzles.map((p,i)=>({id:p,...cardAt(i,theme.puzzles.length),hold:.6})),HOME]);
@@ -235,12 +237,35 @@ function drawPlay(t,now,dt){
     g.save();if(!p.done)shadow('rgba(6,40,80,.4)',held?34:14,held?26:12);piece(p,p.x,y,p.k,r,sx,sy);g.restore();
   }
   if(!grabs&&!puzzle.held&&(!camOn||hand.active))demo(t);
-  if(win>2.6&&!buttons){buttons=true;rest=wins%3===0?8:0;}
+  if(win>2.8&&!buttons){
+    if(!fun)party();
+    if(fun.over){buttons=true;rest=wins%3===0?8:0;}else drawParty(t);
+  }
   if(buttons&&rest>0){rest-=dt;figure(t,false,300);ring(430,H/2-160,34,1-rest/8,12);if(rest<=0)chooser.set([]);}
   if(buttons&&rest<=0){
     if(chooser.targets.length!==2)chooser.set(jig?[{id:'grid',x:300,y:690,w:220,h:220,hold:.6},{id:'next',x:300,y:360,w:290,h:290,hold:.6}]:[{id:'grid',x:225,y:430,w:220,h:220,hold:.6},{id:'next',x:1375,y:430,w:290,h:290,hold:.6}]);
     disc(chooser.targets[0],100,'grid');disc(chooser.targets[1],135,theme.puzzles.length>1?'next':'again');
   }else if(!win&&chooser.targets[0])disc(chooser.targets[0],64,'back');
+}
+// 다 맞춘 뒤: 아래에서 색풍선이 떠오르고, 손이 닿으면 터진다
+function party(){
+  music('play',.24);
+  fun=new Balloons(-v.oy/v.sc,(v.h-v.oy)/v.sc,(o,n)=>{
+    sfx('balloon',{rate:2**([0,2,4,7,9,12][n%6]/12)});burst(o.x,o.y,20,BALC[o.c]);burst(o.x,o.y,6,'#fff');ripples.push({x:o.x,y:o.y,r:o.r,t:0});
+    if(navigator.vibrate)try{navigator.vibrate(18);}catch(_){}
+  });
+}
+function drawParty(t){
+  for(const o of fun.list){
+    g.save();g.translate(o.x,o.y);g.rotate(o.rot);
+    g.lineWidth=5;g.lineCap='round';g.strokeStyle='rgba(255,255,255,.85)';g.beginPath();g.moveTo(0,o.r*1.25);const w=Math.sin(t*2.4+o.p)*16;g.bezierCurveTo(w,o.r*1.7,-w,o.r*2.1,w*.6,o.r*2.6);g.stroke();
+    const i=pic('bal'+o.c),h=o.r*2.62,q=1+Math.sin(t*3+o.p)*.015;
+    if(i){const iw=h*i.naturalWidth/i.naturalHeight;g.drawImage(i,-iw*q/2,-h/2,iw*q,h/q);}else{g.fillStyle=BALC[o.c];g.beginPath();g.ellipse(0,0,o.r,o.r*1.2,0,0,7);g.fill();}
+    g.restore();
+  }
+  // 아직 하나도 못 터뜨렸으면 편 손이 풍선으로 가는 시범을 보여 준다
+  const o=!fun.popped&&fun.t>1.2&&fun.list.find(q=>q.y<H-120&&q.y>150);
+  if(o){const c=(t%1.6)/1.6,e=smooth(Math.min(1,c/.7));g.save();g.globalAlpha=(c>.85?(1-c)/.15:Math.min(1,c/.12))*.75;sprite('hand_open',o.x+230*(1-e),o.y+190*(1-e),180);g.restore();}
 }
 function drawHome(t){                                      // 놀이방 받침대 위의 장난감이 게임이다
   chooser.targets.forEach((o,i)=>{toyAt(o);const on=chooser.cur===o,f=feel(o,t,step),b=Math.abs(Math.sin(t*1.8+i))*(1-(o.down||0)),k=plain||still?1:Math.min(1,Math.max(0,(t-born-.15-i*.12)/.7)),n=7.5625,
@@ -284,7 +309,7 @@ function draw(now){
   missing=camOn&&loaded&&!hand.active?missing+dt:0;
 
   const resting=buttons&&rest>0,busy=puzzle&&(puzzle.held||(!puzzle.finished&&puzzle.near&&hand.closed));
-  if(puzzle&&!go)puzzle.tick(hand,now,dt);
+  if(puzzle&&!go)puzzle.tick(hand,now,dt);if(fun&&!go)fun.tick(hand,dt);
   if(!go&&!finger&&!resting&&!(puzzle&&puzzle.finished&&!buttons)){const c=busy?(chooser.p=0,null):chooser.tick(hand,dt);if(c)chosen(c);
     if(chooser.p>0){tick+=dt;if(tick>.14){tick=0;sfx('tick',{rate:2**(Math.floor(chooser.p*7)*2/12),vol:.7});}}}
 
@@ -298,4 +323,4 @@ function draw(now){
 }
 show(OLDSET?'theme':'home');plain=false;requestAnimationFrame(draw);
 if(Q.has('finger')){camB.hidden=false;}else startCamera();
-if(Q.has('test'))window.__p={get puzzle(){return puzzle;},get mode(){return mode;},hand,track,chooser,done,THEMES,play,last:()=>last,rate:()=>rate,loaded:()=>loaded};
+if(Q.has('test'))window.__p={get puzzle(){return puzzle;},get mode(){return mode;},get fun(){return fun;},hand,track,chooser,done,THEMES,play,last:()=>last,rate:()=>rate,loaded:()=>loaded};

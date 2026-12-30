@@ -1,6 +1,6 @@
 /* 소리: 효과음과 음악은 snd/*.mp3 (tools/sounds.py로 만든 것). 파일을 못 받으면 KG.sfx로 대신한다. */
 const KG=window.KG;KG.initSound('puzzle-sound');
-const F=n=>`snd/${n}.mp3?v=2`,OR={grab:'pop',drop:'step',snap:'merge',bring:'plus',choose:'start',hello:'start',tick:'step',win:'win',roar:'whoosh',brachio:'whoosh',tricera:'whoosh'};
+const F=n=>`snd/${n}.mp3?v=2`,OR={grab:'pop',drop:'step',snap:'merge',bring:'plus',choose:'start',hello:'start',tick:'step',win:'win',roar:'whoosh',brachio:'whoosh',tricera:'whoosh',balloon:'pop'};
 KG.loadSounds(Object.fromEntries(['pick',...Object.keys(OR)].map(n=>[n,F(n)])));
 export const sfx=(n,o)=>KG.play(n,{or:OR[n],...o});
 const LOOP={pick:41.737868,play:34.284263},got={pick:1};          // 되풀이 길이(초). 파일은 앞뒤로 .1초씩 더 길다

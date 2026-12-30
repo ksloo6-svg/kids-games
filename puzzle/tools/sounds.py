@@ -73,8 +73,9 @@ def fxs():
         t=T(d);n=len(t);ph=np.cumsum(f(t/d)*(1+.012*sin(2*pi*5.5*t)+growl*sin(2*pi*31*t)))/SR;y=sum(sin(2*pi*h*ph)*g for h,g in((1,1.),(2,.62),(3,.34),(4,.16),(5,.09)));return y+br*bp(noise(n),300,1500)*np.abs(y)
     d=1.7;t=T(d);o['brachio']=voice(d,lambda k:185+120*np.sin(pi*np.clip(k*1.05,0,1))**1.2,0,.18)*env(len(t),.18,.7)
     a=voice(.26,lambda k:255+70*k,.03,.4)*env(len(T(.26)),.02,.08);b=voice(.8,lambda k:290+70*np.sin(pi*k)-60*k,.03,.4)*env(len(T(.8)),.03,.4);x=np.zeros(len(T(1.25)));x[:len(a)]+=a;i=int(.36*SR);x[i:i+len(b)]+=b;o['tricera']=np.tanh(x*.9)
+    t=T(.3);n=len(t);o['balloon']=.9*bp(noise(n),700,4200)*exp(-t*75)+.35*bp(noise(n),250,900)*exp(-t*32)+.8*np.sin(2*pi*(520*t-600*t*t))*exp(-t*24)*env(n,.001,.05)   # 풍선이 '퐁' (놀라지 않게 부드럽게)
     return o
-PEAK=dict(grab=.6,drop=.5,snap=.8,bring=.45,choose=.6,hello=.6,tick=.35,win=.8,roar=.7,brachio=.6,tricera=.6)
+PEAK=dict(grab=.6,drop=.5,snap=.8,bring=.45,choose=.6,hello=.6,tick=.35,win=.8,roar=.7,brachio=.6,tricera=.6,balloon=.6)
 if __name__=='__main__':
     W=sys.argv[1:];pad=int(.1*SR)
     for n,f in(('pick',pick),('play',play)):
