@@ -65,8 +65,11 @@ def fxs():
     x=seq(2.9,w,bell,1.5)+.55*seq(2.9,[(a,n-12,g) for a,n,g in w[:7]],lambda n,d:pluck(n,d,1.4),1.2)
     for n in(60,64,67,72):x+=.22*seq(2.9,[(1.06,n,1.)],epiano,1.8)
     o['win']=x
+    d=1.35;t=T(d);n=len(t);k=t/d;f=(150+95*np.sin(pi*np.clip(k*1.25,0,1))**.8-45*k)*(1+.035*sin(2*pi*27*t)+.02*sin(2*pi*6*t));ph=np.cumsum(f)/SR   # 귀여운 공룡 소리: 크아앙
+    v=2*(ph%1)-1+.5*(2*((ph*.5)%1)-1)+.35*bp(noise(n),300,2200);op=np.sin(pi*np.clip(k*1.1,0,1))**.6
+    y=bp(v,380,900)*1.3+bp(v,1000,1900)*op*.9+lp(v,320)*.7;o['roar']=np.tanh(y*1.4)*np.minimum(1,t/.06)*np.clip((1-k)/.35,0,1)**1.3*(.8+.2*sin(2*pi*27*t))
     return o
-PEAK=dict(grab=.6,drop=.5,snap=.8,bring=.45,choose=.6,hello=.6,tick=.35,win=.8)
+PEAK=dict(grab=.6,drop=.5,snap=.8,bring=.45,choose=.6,hello=.6,tick=.35,win=.8,roar=.7)
 if __name__=='__main__':
     W=sys.argv[1:];pad=int(.1*SR)
     for n,f in(('pick',pick),('play',play)):

@@ -1,10 +1,10 @@
 /* 화면 흐름: 테마 고르기(theme) → 퍼즐 고르기(pick) → 놀이(play). 모두 카메라 손이나 손가락으로 고른다. */
 import {Puzzle,Chooser,W,H} from './puzzle.js';
-import {THEMES,BOARD,imagesOf} from './themes.js';
+import {THEMES,SOLO,BOARD,imagesOf} from './themes.js';
 import {sfx,music,tryOn} from './sound.js';
 import {HandTracker} from './hand.js';
 import * as cam from './camera.js';
-import {g,v,cv,still,toGame,need,pic,sprite,shadow,backdrop,drawHole,drawJig,board,card,star4,star5,burst,drawBits,air} from './view.js';
+import {g,v,cv,still,toGame,need,pic,sprite,shadow,backdrop,drawHole,drawJig,drawCut,drawShade,board,card,star4,star5,burst,drawBits,air} from './view.js';
 const $=id=>document.getElementById(id),KG=window.KG,Q=new URLSearchParams(location.search);
 
 // ---------- 저장: 끝낸 퍼즐 ----------
@@ -17,7 +17,7 @@ const chooser=new Chooser();
 const hand={x:W/2,y:H/2,closed:false,active:false},shown={x:W/2,y:H/2,a:0,sq:0};
 const ptr={down:false,x:0,y:0,until:0};             // 손가락·마우스
 const track=new HandTracker();let last=null,rate=0,rateAt=0,count=0,lock=0,camOn=false,starting=false,loadP=0,loaded=false,missing=0,wake=null,lockAt=-9;
-need(['hand_open','hand_fist']);need(THEMES.flatMap(t=>[t.bg,t.puzzles[0].pieces[0].id,t.puzzles[0].pieces[1].id]));  // 첫 화면 그림. 나머지는 테마를 고를 때 받는다
+need(['hand_open','hand_fist']);if(SOLO)need(imagesOf(theme));else need(THEMES.flatMap(t=>[t.bg,t.puzzles[0].pieces[0].id,t.puzzles[0].pieces[1].id]));  // 첫 화면 그림. 나머지는 테마를 고를 때 받는다
 
 // ---------- 화면 바꾸기 ----------
 const HOME={id:'back',x:98,y:98,w:140,h:140,hold:1.5,strict:true};
@@ -28,7 +28,7 @@ function show(m){
   if(m!=='play')puzzle=null;
   if(m==='theme')chooser.set(THEMES.map((t,i)=>({id:t,...themeAt(i),hold:.6})));
   if(m==='pick')chooser.set([...theme.puzzles.map((p,i)=>({id:p,...cardAt(i),hold:.6})),...(THEMES.length>1?[HOME]:[])]);
-  if(m==='play')chooser.set([HOME]);
+  if(m==='play')chooser.set(SOLO?[]:[HOME]);
   music(m==='play'?'play':'pick');
   document.querySelector('meta[name=theme-color]').content=theme.color;
 }
@@ -39,7 +39,7 @@ function play(def){
     if(e==='drop')sfx('drop');
     if(e==='bring')sfx('bring',{vol:.8});
     if(e==='snap'){sfx('snap',{rate:2**([0,2,4,5,7,9][Math.min(5,puzzle.pieces.filter(q=>q.done).length-1)]/12)});burst(p.slot.x,p.slot.y,26);if(navigator.vibrate)try{navigator.vibrate(30);}catch(_){}}
-    if(e==='win'){winAt=performance.now();wins++;done.add(def.key);save();music('play',.1);setTimeout(()=>sfx('win'),350);for(let i=0;i<5;i++)setTimeout(()=>burst(200+Math.random()*1200,150+Math.random()*350,22),400+i*320);}
+    if(e==='win'){winAt=performance.now();wins++;done.add(def.key);save();music('play',.1);setTimeout(()=>sfx('win'),350);if(def.sound)setTimeout(()=>sfx(def.sound),900);for(let i=0;i<5;i++)setTimeout(()=>burst(200+Math.random()*1200,150+Math.random()*350,22),400+i*320);}
   });
   show('play');
 }
@@ -113,12 +113,13 @@ function disc(t,r,icon){                                   // 동그란 큰 버�
   g.fillStyle=g.strokeStyle='#ff8a2e';g.lineJoin=g.lineCap='round';const k=r/70;g.scale(k,k);
   if(icon==='back'){g.lineWidth=15;g.beginPath();g.moveTo(10,-28);g.lineTo(-20,0);g.lineTo(10,28);g.moveTo(-18,0);g.lineTo(30,0);g.stroke();}
   if(icon==='next'){g.lineWidth=14;g.beginPath();g.moveTo(-16,-28);g.lineTo(30,0);g.lineTo(-16,28);g.closePath();g.stroke();g.fill();}
+  if(icon==='again'){g.lineWidth=14;g.beginPath();g.arc(0,2,27,-.9,4.1);g.stroke();g.beginPath();g.moveTo(2,-40);g.lineTo(27,-22);g.lineTo(1,-8);g.closePath();g.lineWidth=8;g.stroke();g.fill();}
   if(icon==='grid')for(const [x,y] of [[-32,-26],[4,-26],[-32,6],[4,6]]){g.beginPath();g.roundRect(x,y,28,24,6);g.fill();}
   g.restore();if(on&&chooser.p>0)ring(t.x,t.y,r*1.18,chooser.p,16);
 }
 function mirror(t){
   // 구석의 거울: 화면 안에 있는지, 누구의 어느 손을 보고 있는지
-  const small=mode!=='play',w=small?200:270,h=small?134:180,x=puzzle&&puzzle.def.mirror==='right'?W-w-24:24,y=H-h-24,m=cam.video;g.save();
+  const small=mode!=='play'||puzzle.def.kind==='cut',w=small?200:270,h=small?134:180,x=puzzle&&puzzle.def.mirror==='right'?W-w-24:24,y=H-h-24,m=cam.video;g.save();
   g.beginPath();g.roundRect(x,y,w,h,26);g.fillStyle='rgba(10,60,110,.55)';g.fill();g.save();g.clip();
   if(m.videoWidth){const rot=last?last.rot:0,rw=rot%180?m.videoHeight:m.videoWidth,rh=rot%180?m.videoWidth:m.videoHeight,k=Math.max(w/rw,h/rh);
     g.translate(x+w/2,y+h/2);g.scale(-k,k);
@@ -147,23 +148,39 @@ function loading(t){
   const x=W/2,y=H/2;ring(x,y,130,0,30);g.save();g.lineCap='round';g.lineWidth=30;g.strokeStyle='#ffd23f';g.beginPath();g.arc(x,y,130,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(.03,loadP*.96));g.stroke();g.restore();
   sprite('hand_open',x,y+Math.sin(t*3)*8,150,Math.sin(t*3)*.12);
 }
-const piece=(p,x,y,k=1,rot=0,sx=1,sy=1)=>puzzle.def.kind==='jig'?drawJig(puzzle.def,p,x,y,k*sx,rot):sprite(p.id,x,y,p.size*k,rot,sx,sy);
-const WAIT={jig:.74,shape:1};                              // 직소 조각은 기다릴 때 조금 작게
+const piece=(p,x,y,k=1,rot=0,sx=1,sy=1)=>puzzle.def.kind==='cut'?drawCut(puzzle.def,p,p.done?'plain':'edge',x,y,k,rot):puzzle.def.kind==='jig'?drawJig(puzzle.def,p,x,y,k*sx,rot):sprite(p.id,x,y,p.size*k,rot,sx,sy);
+const WAIT={jig:.74,shape:1,cut:.84};                     // 직소와 큰 동물 조각은 기다릴 때 조금 작게(머리는 화면 밖으로 안 나가게 더 작게)
+// 배경 친구들: 평소에는 살살 움직이고, 다 맞추면 같이 뛴다
+function friends(def,t,win){
+  def.friends.forEach((f,i)=>{let x=f.x,y=f.y,r=Math.sin(t*1.6+i*2)*.04,flip=1;
+    if(f.fly){const c=(t*f.fly+i*700)%2500;x=c-450;y=f.y+Math.sin(t*1.3)*22;r=Math.sin(t*2.2)*.09;}
+    else if(win>.4)y-=Math.abs(Math.sin((win-.4)*4.4+i))*60;
+    sprite(f.id,x,y,f.size,r,flip,1+(f.fly?0:Math.sin(t*2.4+i)*.02));});
+}
+// 다 맞춘 큰 동물: 통통 뛰고 몸을 흔든다
+function whole(def,t,win){
+  const B=def.box,i=pic(def.pic);if(!i)return;const u=win-.35,j=Math.max(0,1-u/3.2)*.7+.3,h=Math.abs(Math.sin(u*3.6)),sq=(h<.25?(.25-h)*.35:-.02)*j;
+  g.save();g.translate(B.x+B.w*.55,B.y+B.h);g.fillStyle='rgba(20,60,40,.22)';g.beginPath();g.ellipse(0,-14,B.w*(.34-h*.06),24,0,0,7);g.fill();
+  g.translate(0,-h*70*j);g.rotate(Math.sin(u*3.6)*.05*j);g.scale(1+sq,1-sq);shadow('rgba(6,40,80,.3)',22,12);g.drawImage(i,-B.w*.55,-B.h,B.w,B.h);g.restore();
+}
 function drawPlay(t,now,dt){
-  const def=puzzle.def,jig=def.kind==='jig',win=puzzle.finished?(now-puzzle.finished)/1000:0;
+  const def=puzzle.def,jig=def.kind==='jig',cut=def.kind==='cut',win=puzzle.finished?(now-puzzle.finished)/1000:0;
+  if(cut){friends(def,t,win);if(win>.35){whole(def,t,win);}else drawShade(def,def.theme.shade);}
   if(jig){g.save();shadow('rgba(6,40,80,.35)',30,12);board(g,def,true);g.restore();}
   for(const p of puzzle.pieces){if(p.done&&now-p.doneAt>250)continue;
     const glow=puzzle.held===p||(puzzle.idle>9&&!puzzle.held&&p.out);
     if(jig){if(glow){g.save();g.globalAlpha=.25+Math.sin(t*6)*.12;g.fillStyle='#fff27a';g.fillRect(p.slot.x-BOARD.w/def.cols/2,p.slot.y-BOARD.h/def.rows/2,BOARD.w/def.cols,BOARD.h/def.rows);g.restore();}}
+    else if(cut){if(glow){g.globalAlpha=.5+Math.sin(t*6)*.22;drawCut(def,p,'glow',p.slot.x,p.slot.y);g.globalAlpha=1;}}
     else{g.globalAlpha=glow?.85:.6;drawHole(p.id,def.theme.shade,p.slot.x,p.slot.y,p.size*(1+(glow?Math.sin(t*6)*.03+.02:0)));g.globalAlpha=1;}
-    if(glow){g.fillStyle='#fff6b0';for(let i=0;i<4;i++){const a=t*1.4+i*Math.PI/2;star4(p.slot.x+Math.cos(a)*p.size*.56,p.slot.y+Math.sin(a)*p.size*.46,17+Math.sin(t*7+i)*6,t);}}
+    if(glow&&!cut){g.fillStyle='#fff6b0';for(let i=0;i<4;i++){const a=t*1.4+i*Math.PI/2;star4(p.slot.x+Math.cos(a)*p.size*.56,p.slot.y+Math.sin(a)*p.size*.46,17+Math.sin(t*7+i)*6,t);}}
   }
   if(jig&&win>.5){g.save();const s=1+Math.sin(Math.min(1,(win-.5)*2)*Math.PI)*.05,cx=BOARD.x+BOARD.w/2,cy=BOARD.y+BOARD.h/2;g.translate(cx,cy);g.scale(s,s);g.translate(-cx,-cy);g.globalAlpha=Math.min(1,(win-.5)*2);board(g,def,false);g.restore();}
   const order=[...puzzle.pieces].sort((a,b)=>(a.done?0:1)-(b.done?0:1));
-  for(const p of order){if(!p.out)continue;if(jig&&win>1)continue;
-    const held=puzzle.held===p,near=puzzle.near===p,since=(now-p.doneAt)/1000,target=p.done?1:held?1.05:WAIT[def.kind]*(near?1.09:1);
+  for(const p of order){if(!p.out)continue;if(jig&&win>1||cut&&win>.35)continue;
+    const held=puzzle.held===p,near=puzzle.near===p,since=(now-p.doneAt)/1000,target=p.done?1:held?1.05:(cut?Math.min(WAIT.cut,370/p.w):WAIT[def.kind])*(near?1.09:1);
     p.k=(p.k===undefined?.2:p.k)+(target-(p.k===undefined?.2:p.k))*(1-Math.exp(-dt*12));let y=p.y,r=0,sx=1,sy=1;
-    if(p.done){const q=since<.5?Math.sin(since*Math.PI*4)*(jig?.04:.12)*(1-since*2):0;sx=1+q;sy=1-q;if(!jig&&win>.4){const i=def.pieces.findIndex(d=>d.id===p.id);y+=-Math.abs(Math.sin((win-.4)*4+i*.7))*46;r=Math.sin((win-.4)*4+i)*.12;}}
+    if(p.done&&cut){p.k=1;if(since<.3)p.k=1+Math.sin(since/.3*Math.PI)*.07;}
+    else if(p.done){const q=since<.5?Math.sin(since*Math.PI*4)*(jig?.04:.12)*(1-since*2):0;sx=1+q;sy=1-q;if(!jig&&win>.4){const i=def.pieces.findIndex(d=>d.id===p.id);y+=-Math.abs(Math.sin((win-.4)*4+i*.7))*46;r=Math.sin((win-.4)*4+i)*.12;}}
     else if(held)r=Math.sin(t*8)*.03;else y+=Math.sin(t*1.8+p.slot.x)*9;
     g.save();if(!p.done)shadow('rgba(6,40,80,.4)',held?34:14,held?26:12);piece(p,p.x,y,p.k,r,sx,sy);g.restore();
   }
@@ -171,6 +188,7 @@ function drawPlay(t,now,dt){
   if(win>2.6&&!buttons){buttons=true;rest=wins%3===0?8:0;}
   if(buttons&&rest>0){rest-=dt;figure(t,false,300);ring(430,H/2-160,34,1-rest/8,12);if(rest<=0)chooser.set([]);}
   if(buttons&&rest<=0){
+    if(SOLO){if(!chooser.targets.length)chooser.set([{id:'next',x:1395,y:430,w:290,h:290,hold:.6}]);disc(chooser.targets[0],135,'again');return;}
     if(chooser.targets.length!==2)chooser.set(jig?[{id:'grid',x:300,y:690,w:220,h:220,hold:.6},{id:'next',x:300,y:360,w:290,h:290,hold:.6}]:[{id:'grid',x:225,y:430,w:220,h:220,hold:.6},{id:'next',x:1375,y:430,w:290,h:290,hold:.6}]);
     disc(chooser.targets[0],100,'grid');disc(chooser.targets[1],135,'next');
   }else if(!win&&chooser.targets[0])disc(chooser.targets[0],64,'back');
@@ -215,6 +233,6 @@ function draw(now){
   if(camOn){mirror(t);glove(dt);if(!loaded)loading(t);else if(!resting&&!(puzzle&&puzzle.held)&&missing>(lock?1.5:.4)&&!(puzzle&&puzzle.finished&&!buttons))figure(t,true);}
   drawBits(dt);
 }
-home.hidden=!KG.showHome;show(THEMES.length>1?'theme':'pick');requestAnimationFrame(draw);
+home.hidden=!KG.showHome;if(SOLO)play(theme.puzzles[0]);else show(THEMES.length>1?'theme':'pick');requestAnimationFrame(draw);
 if(Q.has('finger')){camB.hidden=false;}else startCamera();
 if(Q.has('test'))window.__p={get puzzle(){return puzzle;},get mode(){return mode;},hand,track,chooser,done,THEMES,play,last:()=>last,rate:()=>rate,loaded:()=>loaded};
