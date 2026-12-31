@@ -37,7 +37,7 @@ export class Puzzle{
       else if(d<SNAP||!hand.closed){this.held=null;p.done=true;p.doneAt=now;this.idle=0;this.on('snap',p);
         if(this.pieces.every(q=>q.done)){this.finished=now;this.on('win');}else this.next(now);}
       else{
-        const k=d<PULL?Math.pow((PULL-d)/(PULL-SNAP),1.2)*.75:0,tx=hand.x+(p.slot.x-hand.x)*k,ty=hand.y+(p.slot.y-hand.y)*k,e=1-Math.exp(-dt*18);
+        const k=d<PULL?Math.pow((PULL-d)/(PULL-SNAP),1.2)*.75:0,tx=hand.x+(p.slot.x-hand.x)*k,ty=hand.y+(p.slot.y-hand.y)*k,e=1-Math.exp(-dt*26);
         p.x+=(tx-p.x)*e;p.y+=(ty-p.y)*e;
       }
     }

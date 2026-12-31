@@ -1,12 +1,23 @@
 /* 그리기 도구: 화면 맞추기, 그림 읽기, 반짝이, 직소 조각 자르기 */
-import {W,H} from './puzzle.js?v=7';
-import {BOARD} from './themes.js?v=7';
+import {W,H} from './puzzle.js?v=8';
+import {BOARD} from './themes.js?v=8';
 export const cv=document.getElementById('cv'),g=cv.getContext('2d');
 export const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const v={w:1,h:1,sc:1,ox:0,oy:0,dpr:1};
-function size(){v.dpr=Math.min(2,window.devicePixelRatio||1);v.w=innerWidth;v.h=innerHeight;cv.width=Math.round(v.w*v.dpr);cv.height=Math.round(v.h*v.dpr);
+const SHARP=[2,1.5,1.15];let level=0;
+function size(){v.dpr=Math.min(SHARP[level],window.devicePixelRatio||1);v.w=innerWidth;v.h=innerHeight;cv.width=Math.round(v.w*v.dpr);cv.height=Math.round(v.h*v.dpr);
   v.sc=Math.min(v.w/W,v.h/H);v.ox=(v.w-W*v.sc)/2;v.oy=(v.h-H*v.sc)/2;}   // 1600×900을 가운데에 맞추고, 배경은 끝까지 채운다
 addEventListener('resize',size);size();
+/* 화면이 뚝뚝 끊기면 선명도를 한 단계 낮춘다. 낮춰도 빨라지지 않으면(저전력 모드처럼 폰이 스스로 1초 30번으로 묶은 때) 되돌리고 그만둔다 */
+const pace={n:0,sum:0,slow:0,before:0,stop:false};
+export const speed={fps:60,get level(){return level;}};
+export function watch(ms){
+  if(ms>250){pace.n=pace.sum=0;return;}pace.n++;pace.sum+=ms;if(pace.sum<1500)return;
+  const avg=pace.sum/pace.n;pace.n=pace.sum=0;speed.fps=Math.round(1000/avg);if(pace.stop)return;
+  if(pace.before){if(avg>pace.before*.88){level--;size();pace.stop=true;}pace.before=0;pace.slow=0;return;}
+  pace.slow=avg>21?pace.slow+1:0;
+  if(pace.slow>=2&&level<SHARP.length-1&&(window.devicePixelRatio||1)>SHARP[level+1]){pace.before=avg;level++;size();}
+}
 export const toGame=e=>({x:(e.clientX-v.ox)/v.sc,y:(e.clientY-v.oy)/v.sc});
 
 const img={};
@@ -18,6 +29,19 @@ export const pic=n=>img[n]&&img[n].ok?img[n]:null;
 export function sprite(n,x,y,size,rot=0,sx=1,sy=1){const i=pic(n);if(!i)return;const k=size/Math.max(i.naturalWidth,i.naturalHeight),w=i.naturalWidth*k,h=i.naturalHeight*k;
   g.save();g.translate(x,y);g.rotate(rot);g.scale(sx,sy);g.drawImage(i,-w/2,-h/2,w,h);g.restore();}
 export function shadow(c,b,y){g.shadowColor=c;g.shadowBlur=b*v.sc*v.dpr;g.shadowOffsetY=y*v.sc*v.dpr;}
+// 그림자를 미리 만들어 둔다. 매 장면마다 흐리게 그리면 아이폰에서 화면이 끊긴다. draw는 가운데가 (0,0)
+const casts={};let nCast=0;
+export function cast(key,w,h,b,dy,a,draw){
+  let c=casts[key];
+  if(!c){
+    if(++nCast>70){for(const k in casts){casts[k].c.width=casts[k].c.height=0;delete casts[k];}nCast=1;}
+    const z=Math.min(1,170/Math.max(w,h)),m=b*1.7,k=document.createElement('canvas');k.width=Math.ceil((w+2*m)*z);k.height=Math.ceil((h+2*m)*z);const q=k.getContext('2d'),far=k.width+50;
+    q.shadowColor='#06284f';q.shadowBlur=b*z;q.shadowOffsetX=far;q.translate((m+w/2)*z-far,(m+h/2)*z);q.scale(z,z);draw(q);c=casts[key]={c:k,m};
+  }
+  g.save();g.globalAlpha*=a;g.drawImage(c.c,-w/2-c.m,-h/2-c.m+dy,w+2*c.m,h+2*c.m);g.restore();
+}
+export function castSprite(n,x,y,size,rot,b,dy,a,sx=1){const i=pic(n);if(!i)return;const k=300/Math.max(i.naturalWidth,i.naturalHeight),w=i.naturalWidth*k,h=i.naturalHeight*k,s=size/300;
+  g.save();g.translate(x,y);g.rotate(rot);g.scale(s*sx,s);cast(n,w,h,b/s,dy/s,a,q=>q.drawImage(i,-w/2,-h/2,w,h));g.restore();}
 export function backdrop(n,color){
   g.setTransform(v.dpr,0,0,v.dpr,0,0);const b=pic(n);
   if(b){const k=Math.max(v.w/b.naturalWidth,v.h/b.naturalHeight),w=b.naturalWidth*k,h=b.naturalHeight*k;g.drawImage(b,(v.w-w)/2,v.h-h,w,h);}else{g.fillStyle=color;g.fillRect(0,0,v.w,v.h);}

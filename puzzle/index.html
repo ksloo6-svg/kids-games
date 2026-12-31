@@ -28,6 +28,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1f9ff0;color:var(--in
 #say{position:fixed;z-index:5;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateX(-50%);max-width:min(88vw,560px);background:#fff;border-radius:18px;padding:12px 18px;font-size:16px;line-height:1.45;text-align:center;box-shadow:0 4px 0 rgba(23,64,107,.2)}
 #say a{color:#0b67c2;font-weight:700}
 #info{position:fixed;z-index:4;right:calc(env(safe-area-inset-right,0px) + 14px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);background:rgba(255,255,255,.85);border-radius:12px;padding:6px 10px;font-size:13px;font-variant-numeric:tabular-nums}
+#info:empty{display:none}#info.mini{right:auto;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 2px);padding:1px 8px;font-size:11px;opacity:.75;pointer-events:none}
 #turn{display:none;position:fixed;z-index:4;left:50%;top:calc(env(safe-area-inset-top,0px) + 84px);transform:translateX(-50%);background:#fff;border-radius:999px;padding:12px 20px;font-size:18px;font-weight:700;white-space:nowrap;box-shadow:0 4px 0 rgba(23,64,107,.2)}
 @media (orientation:portrait){#turn{display:block}}
 @keyframes beat{50%{transform:scale(1.18)}}
@@ -41,6 +42,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1f9ff0;color:var(--in
 <div id="turn">🔄 폰을 가로로 돌려 주세요</div>
 <div id="say" role="status" hidden></div>
 <div id="info" hidden></div>
-<script type="module" src="js/main.js?v=7"></script>
+<script type="module" src="js/main.js?v=8"></script>
 </body>
 </html>
