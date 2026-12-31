@@ -15,14 +15,14 @@ export function load(progress){
   let n=0;const add=b=>{n+=b;progress(Math.min(1,n/TOTAL));};
   ready=(async()=>{
     const [wasm,pose,hand]=await Promise.all(Object.values(FILES).map(f=>get(f,add)));
-    worker=new Worker(new URL('./recog.worker.js',import.meta.url),{type:'module'});
+    worker=new Worker(new URL('./recog.worker.js?v=8',import.meta.url),{type:'module'});
     await new Promise((ok,no)=>{
       const t=setTimeout(()=>no(new Error('worker timeout')),45000);
       worker.onerror=e=>{clearTimeout(t);no(new Error('worker '+(e.message||'')));};
       worker.onmessage=e=>{clearTimeout(t);e.data.type==='ready'?ok():no(new Error(e.data.message));};
       worker.postMessage({type:'init',wasm,pose,hand,gpu:/[?&]gpu/.test(location.search)},[wasm,pose,hand]);
     });
-    awake=true;worker.onerror=null;worker.onmessage=e=>{busy=false;if(e.data.type==='result'){if(running)onResult(e.data);}else console.warn(e.data.message);};
+    awake=true;worker.onerror=null;worker.onmessage=e=>{busy=false;if(waiting)pump();if(e.data.type==='result'){if(running)onResult(e.data);}else console.warn(e.data.message);};
   })();
   ready.catch(()=>{ready=null;if(worker)worker.terminate();worker=null;awake=false;});
   return ready;
@@ -33,15 +33,16 @@ export async function start(cb,isHolding){
   stop();stream=s;video.srcObject=stream;await video.play();running=true;fresh=true;next();
 }
 export function stop(){running=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;}
-let lastT=-1;
+let waiting=false,shotAt=0;              // 인식하는 동안 새 장면이 와 있으면, 끝나자마자 바로 넘긴다
+export const took={grab:0};
 function next(){
   if(!running)return;
-  const go=()=>{pump();next();};
+  const go=()=>{waiting=true;shotAt=performance.now();pump();next();};
   video.requestVideoFrameCallback?video.requestVideoFrameCallback(go):setTimeout(go,33);
 }
 async function pump(){
-  if(busy||!awake||video.readyState<2||video.currentTime===lastT)return;
-  busy=true;lastT=video.currentTime;
-  try{const bmp=await createImageBitmap(video);worker.postMessage({type:'frame',bmp,t:performance.now(),holding:holding(),fresh},[bmp]);fresh=false;}
+  if(busy||!awake||!running||video.readyState<2)return;
+  busy=true;waiting=false;const at=shotAt,b=performance.now();
+  try{const bmp=await createImageBitmap(video);took.grab+=(performance.now()-b-took.grab)*.1;worker.postMessage({type:'frame',bmp,t:at,holding:holding(),fresh},[bmp]);fresh=false;}
   catch(e){busy=false;}
 }
